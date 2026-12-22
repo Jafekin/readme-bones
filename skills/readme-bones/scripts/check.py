@@ -129,7 +129,7 @@ class Checker:
     def __init__(self, path: Path):
         self.doc, self.errors, self.warnings = Doc(path), [], []
         self.root, self.tracked = self._git(path.resolve().parent)
-        self.external = {}
+        self.external, self.pending = {}, set()
 
     @staticmethod
     def _git(folder: Path):
@@ -217,7 +217,7 @@ class Checker:
         if ignored:
             self.error(offset, "被 git 忽略", f"{url}（本地有，推上去就断）")
         else:
-            self.warn(offset, "还没提交", url)
+            self.pending.add(url)
 
     def check_images(self) -> None:
         text = self.doc.nocode
@@ -230,6 +230,11 @@ class Checker:
             media = re.findall(r"prefers-color-scheme:\s*(\w+)", m.group())
             if media and "dark" not in media:
                 self.warn(m.start(), "兜底图", "只给浅色写了 <source>，说明 <img> 是深色版；不支持 <picture> 的地方会在白底上看不清。<img> 放浅色版")
+            order = [("max-width" in v, "prefers-color-scheme" in v) for v in re.findall(r"<source\b[^>]*?\bmedia\s*=\s*[\"']([^\"']*)", m.group(), re.I)]
+            if any(narrow and scheme for narrow, scheme in order):
+                self.warn(m.start(), "手机图串到桌面", "max-width 和 prefers-color-scheme 写在同一个 media 里，用户在 GitHub 手动选过主题时，桌面也会显示手机图；手机图只做一版，单独写 (max-width: 600px)")
+            elif (True, False) in order and (False, True) in order and order.index((True, False)) > order.index((False, True)):
+                self.warn(m.start(), "手机图不生效", "深色手机会先匹配到桌面的深色图；把 (max-width: 600px) 那条 <source> 移到最前")
         for path, offset in self.assets.items():
             size, name = path.stat().st_size, path.name
             if size > 5_000_000:
@@ -341,6 +346,25 @@ class Checker:
             if len(re.findall(r"[\u3400-\u9fff]", words)) > 40 or len(re.findall(r"[A-Za-z]{2,}", words)) > 25:
                 self.warn(m.start(), "小字太长", f"<sub> 只有 12px：「{re.sub(chr(92) + 's+', ' ', words).strip()[:22]}…」。重要的话用正文字号")
         self._check_repeats()
+        self._check_translations()
+
+    def _check_translations(self) -> None:
+        """README.md 和 README.en.md 这类同目录的语言版本，章节、代码块、配图的数量应当一致，并且互相能点过去。"""
+        pattern = re.compile(r"readme(?:[._-][a-z]{2}(?:[-_][a-z]{2,4})?)?\.md", re.I)
+        here = self.doc.path.resolve()
+        if not pattern.fullmatch(here.name):
+            return
+        count = lambda doc: {"章节": sum(h[1] == 2 for h in doc.headings), "代码块": len(doc.fences), "配图": len(re.findall(r"<img\b|!\[", doc.nocode))}  # noqa: E731
+        linked = {url.split("#")[0].split("/")[-1] for _, url, kind in self.references() if kind == "link"}
+        for other in sorted(here.parent.iterdir()):
+            if other.name == here.name or not pattern.fullmatch(other.name):
+                continue
+            mine, theirs = count(self.doc), count(Doc(other))
+            gaps = [f"{k} {mine[k]} 对 {theirs[k]}" for k in mine if mine[k] != theirs[k]]
+            if gaps:
+                self.warn(0, "语言版本不同步", f"和 {other.name} 相比：{'，'.join(gaps)}")
+            if other.name not in linked:
+                self.warn(0, "没有语言入口", f"开头放一个到 {other.name} 的链接")
 
     def _check_repeats(self) -> None:
         """同一段话出现在不同的行。图片的 alt 也算，横幅里的字通常和它一致。"""
@@ -387,7 +411,11 @@ class Checker:
                     reason = type(error).__name__
             return offset, url, kind, reason, ""
 
-        skip = re.compile(r"https?://(?:localhost|127\.|0\.0\.0\.0|example\.(?:com|org)|\[|.*[<{$])", re.I)
+        for offset, _, body in self.doc.fences:  # 安装命令里的地址写错，比正文断链更伤人
+            for m in re.finditer(r"https?://[\w\[][^\s\"'<>|)\\]+|(?<=skills add )[\w.-]+/[\w.-]+", body):
+                url = m.group().rstrip(".,;，。；")
+                self.external.setdefault(url if "://" in url else f"https://github.com/{url}", (offset, "code"))
+        skip = re.compile(r"https?://(?:localhost|127\.|0\.0\.0\.0|(?:[\w-]+\.)*example\.(?:com|org)|github\.com/(?:owner|user|your|you|org)[\w-]*/|\[|.*[<{$])", re.I)
         unknown = []
         with ThreadPoolExecutor(12) as pool:
             for offset, url, kind, status, body in pool.map(fetch, [i for i in self.external.items() if not skip.match(i[0])]):
@@ -419,6 +447,8 @@ class Checker:
         for title, items in (("错误", self.errors), ("提醒", self.warnings)):
             for line, label, detail in sorted(set(items)):
                 print(f"  {title}  L{line:<4} {label}  {detail}")
+        if self.pending:
+            print(f"  备注  {len(self.pending)} 个引用到的文件还没提交，推送时一起带上：{'、'.join(sorted(self.pending)[:4])}{' 等' if len(self.pending) > 4 else ''}")
         print(f"  {len(set(self.errors))} 个错误，{len(set(self.warnings))} 条提醒")
         return len(self.errors)
 

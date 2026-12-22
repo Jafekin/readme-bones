@@ -1,6 +1,8 @@
-# 配图
+# 截图、动图和视频
 
-- [截图](#截图) · [字能不能看清](#字能不能看清) · [裁剪、遮盖、加框](#裁剪遮盖加框) · [横幅](#横幅) · [对比图和图表](#对比图和图表) · [动图](#动图) · [视频](#视频)
+首图、对比图、数据条和卡片墙见 [cards.md](cards.md)。
+
+- [截图](#截图) · [字能不能看清](#字能不能看清) · [裁剪、遮盖、加框](#裁剪遮盖加框) · [动图](#动图) · [视频](#视频)
 
 需要本机有 Chrome、Chromium 或 Edge，不需要装 Playwright、Pillow 或 ImageMagick。找不到浏览器时用环境变量 `CHROME` 指定路径。
 
@@ -31,7 +33,7 @@ README 正文在桌面上宽 838px，手机上 324px。截图会被缩到这个�
 ## 裁剪、遮盖、加框
 
 ```bash
-python3 scripts/render.py crop raw.png assets/readme/editor.webp \
+python3 <skill>/scripts/render.py crop raw.png assets/readme/editor.webp \
   --rect 240,80,540,360 --slot 391 --frame '#efeee8' --redact 300,96,120,20
 ```
 
@@ -40,36 +42,6 @@ python3 scripts/render.py crop raw.png assets/readme/editor.webp \
 - `--frame` 给图加底色和圆角，避免白底截图和白色页面糊在一起。同一份 README 只用一种框。
 - `--redact` 是不透明的纯色块。不要用马赛克或模糊，它们有现成的还原工具（见 [BishopFox/unredacter](https://github.com/BishopFox/unredacter)）。
 - 要遮的通常有：账号、邮箱、头像、套餐、本机路径、主机名、内网地址、令牌、通知内容。能用演示数据避开的，就不要靠遮。
-
-## 横幅
-
-从 [assets/banner.html](../assets/banner.html) 复制一份到目标仓库的 `assets/readme/src/`，改完导出：
-
-```bash
-python3 scripts/render.py html assets/readme/src/banner.html assets/readme/banner.webp \
-  --size 1280x320 --themes light,dark
-```
-
-得到 `banner-light.webp` 和 `banner-dark.webp`（`2560×640`）。源文件留在仓库里，以后好改。
-
-模板采用**编辑风双栏横幅**：
-
-- **底纹与配色**：`20px` 圆角容器、32px 网格底纹、右下柔光晕与左下淡点阵。浅色和深色各自定义一套 `:root` 变量（从项目自身界面或 logo 取主色与强调色，不要对浅色图做反相）。
-- **左栏（视觉层级）**：顶部类别角标（`data-decorative`）→ `62×62` 圆角图标 + `54px` 粗体项目名与强调色句点 → `21px` 加粗定位句 → `>= 15.5px` 模块条（在 `838px` 桌面宽度下不小于 `10px`）→ 底部等宽技术支柱（`data-decorative`）。
-- **右栏（微缩概念卡片，标 `data-decorative`）**：`1.5px` 利落边框 + `6px 6px 0` 硬偏移阴影。按项目类型改写内容：
-  - GUI / Web 应用：三栏或两栏微缩工作台，放入代表性标题、真实公式或短代码、主题色块。
-  - CLI / Linter / Skill：精简顶栏 + 统计侧栏 + 深色终端输出或检查报错卡片。
-  - 库 / SDK：最小可运行代码与返回值 / 结构对比卡片。
-- `render.py html` 会跳过带 `data-decorative` 的装饰性微缩 UI 与角标，继续对主标题、副标题、模块条及图表正文执行 `10px` 可读字号检查。
-- 导出成 WebP 而不是直接用 SVG：SVG 里的 `<text>` 会用访客机器上的字体，换台电脑就可能溢出或缺字。
-
-## 对比图和图表
-
-用 HTML 排好，再用 `render.py html` 导出。
-
-- 前后对比用同一个输入、同一种尺寸，标明哪边是之前、哪边是之后。
-- 性能图不超过 5 根柱子，直接在柱子末端写数值，图下写清测试条件。坐标轴从 0 开始。
-- 两到三个数字用一句话说，不画图。
 
 ## 动图
 

@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- Jafekin/colab-mcp 的首图样稿。图形：一条进程线。它和别的方案差在超时以后进程还活着，那就只画这一件事。
+     工具名、参数和 status=running 都取自它的 README。 -->
+<html lang="zh-CN"><meta charset="utf-8"><title>colab-mcp</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;800&family=Noto+Sans+SC:wght@900&display=swap");
+  * { box-sizing:border-box; margin:0 } html, body { width:100%; height:100%; overflow:hidden; background:transparent }
+  .bg { position:relative; width:100vw; height:100vh; background:#17191E; color:#F2EFE8; overflow:hidden; font-family:"JetBrains Mono","Noto Sans SC",monospace }
+  h1 { position:absolute; left:60px; top:52px; font-size:92px; line-height:1; font-weight:800; letter-spacing:-.06em } p { position:absolute; left:64px; bottom:56px; font:900 40px/1 "Noto Sans SC" }
+  svg { position:absolute; inset:0 } text { font:500 25px "JetBrains Mono"; fill:#F2EFE8 } .o { fill:#FFB224; font-weight:800 }
+</style>
+<body><div class="bg"><svg width="1200" height="480" viewBox="0 0 1200 480">
+  <path d="M700 0V480" stroke="#6E7480" stroke-width="5" stroke-dasharray="14 14"/>
+  <path d="M64 262H1200" stroke="#FFB224" stroke-width="16"/><circle cx="64" cy="262" r="20" fill="#FFB224"/>
+  <text x="104" y="232">colab_run("python train.py")</text><text x="724" y="70" fill="#A9AFBB" style="fill:#A9AFBB">timeout</text>
+  <text class="o" x="760" y="232">status=running</text><circle cx="1016" cy="262" r="15" fill="#17191E" stroke="#FFB224" stroke-width="8"/>
+  <text x="838" y="328">colab_terminal_read()</text>
+</svg><h1>colab-mcp</h1><p>超时了，进程还在。</p></div></body></html>

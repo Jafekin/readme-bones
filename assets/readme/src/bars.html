@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- 调研数据：每一根骨头的长度就是百分比，从左边的竖线量到骨头末端。数字来自 research/data.csv。
+       python3 skills/readme-bones/scripts/render.py html assets/readme/src/bars.html assets/readme/bars.webp --size 1200x600 --themes light,dark --phone 720x850 -->
+<html lang="zh-CN"><meta charset="utf-8"><title>调研数据</title>
+<link rel="stylesheet" href="bones.css">
+<style>
+  h2 { position:absolute; left:64px; top:44px; font-size:44px; }
+  .key { position:absolute; left:66px; top:120px; display:flex; gap:34px; font-size:23px; font-weight:700; color:var(--soft); }
+  .key span { display:flex; align-items:center; gap:12px; } .key svg { width:64px; height:30px; overflow:visible; } .key u { width:44px; height:8px; border-radius:9px; background:var(--wire); }
+  .t { position:absolute; font-weight:700; white-space:nowrap; } .name { font-size:28px; } .big { font-family:"Fredoka"; font-size:33px; } .small { font-family:"Fredoka"; font-size:22px; font-weight:600; color:var(--soft); }
+  @media (max-width:800px) { h2 { left:48px; top:46px; font-size:47px; } [data-lang=en] h2 { font-size:41px; top:50px; } .key { left:50px; top:124px; flex-direction:column; gap:8px; font-size:28px; } .key u { width:58px; margin-right:6px; } .name { font-size:34px; } .big { font-size:40px; } .small { font-size:28px; } }
+</style>
+<body><div class="film">
+  <h2><span lang="zh">火的 README 多做了这几件事</span><span lang="en">What popular READMEs do more</span></h2>
+  <div class="key"><span><svg id="k"></svg><span><span lang="zh">近一年爆火的 254 个项目</span><span lang="en">254 breakout repos</span></span></span><span><u></u><span><span lang="zh">同期 302 个普通项目</span><span lang="en">302 ordinary ones</span></span></span></div>
+  <svg id="s"></svg><div id="labels"></div>
+</div>
+<script src="bones.js"></script>
+<script>
+  const DATA = [['有一张大图', 'Has a large image', 81, 61], ['第一条命令只有一行', 'First command is one line', 48, 35], ['图片分深浅两版', 'Light and dark images', 44, 11], ['开头有一行导航', 'One-line nav at the top', 39, 21]];
+  const label = (cls, text, x, y) => { const d = document.createElement('div'); d.className = 't ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.transform = 'translateY(-50%)'; document.getElementById('labels').append(d); };
+  const draw = () => {
+    const s = document.getElementById('s'), k = document.getElementById('k'), phone = innerWidth < 800, en = document.documentElement.dataset.lang === 'en';
+    s.replaceChildren(); k.replaceChildren(); document.getElementById('labels').replaceChildren(); s.OUT = 5; k.OUT = 4; line(k, 14, 15, 50, 15, 13);
+    const x0 = phone ? 54 : 452, unit = phone ? 6.4 : 7.2, w = phone ? 24 : 22, step = phone ? 146 : 96, y0 = phone ? 312 : 218;
+    DATA.forEach(([zh, eng, a, b], i) => {
+      const y = y0 + i * step, end = v => x0 + v * unit;
+      label('name', en ? eng : zh, phone ? 50 : 66, phone ? y - 60 : y + 10);
+      line(s, x0 + 11, y, end(a) - w * .82 - 5, y, w, 'end');
+      const low = phone ? 42 : 31;
+      el('path', { d: `M${x0 + 2} ${y + low}H${end(b)}`, style: 'stroke:var(--wire)', 'stroke-width': 8 }, s);
+      el('path', { d: `M${x0} ${y - 24}V${y + low + 9}`, style: 'stroke:var(--ink)', 'stroke-width': 3 }, s);
+      label('big', a + '%', end(a) + 14, y); label('small', b + '%', end(b) + 12, y + low);
+    });
+  };
+  draw(); addEventListener('resize', draw); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-lang'] });
+</script></body></html>

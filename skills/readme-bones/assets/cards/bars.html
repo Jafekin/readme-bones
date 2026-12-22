@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- 数据条。桌面 1200×580，手机 720×720（行数变了就改高度）：
+       python3 <skill>/scripts/render.py html assets/readme/src/bars.html assets/readme/bars.webp --size 1200x580 --themes light,dark --phone 720x720
+
+     一次只说一件事：想突出的那一组用强调色，其余全用灰
+     不超过 5 行，每行最多两根，都从 0 开始；数值写在柱子末端，不画坐标轴
+     --max 填这张图里最大的数，柱子会按它换算；图下的正文写清样本量、日期和测试条件 -->
+<html lang="zh-CN">
+<meta charset="utf-8"><title>数据条</title>
+<link rel="stylesheet" href="cards.css">
+<style>
+  :root { --mute:color-mix(in srgb, var(--soft) 48%, var(--ground)); --axis:color-mix(in srgb, var(--soft) 40%, var(--ground)) }
+  .key { display:flex; flex-wrap:wrap; gap:8px 30px; margin-top:16px; font-size:22px; font-weight:700; color:var(--soft); }
+  .key i { display:inline-block; width:34px; height:14px; border-radius:0 min(var(--radius), 5px) min(var(--radius), 5px) 0; margin-right:10px; vertical-align:1px; }
+  .rows { position:absolute; left:64px; right:64px; top:196px; display:grid; row-gap:22px; --max:100; --long:640px; }
+  .row { display:grid; grid-template-columns:372px 1fr; align-items:center; font-size:27px; font-weight:700; }
+  .pair { border-left:2px solid var(--axis); display:grid; gap:3px; padding:4px 0; }
+  .pair div { display:flex; align-items:center; gap:14px; }
+  .pair i { height:24px; width:calc(var(--v) / var(--max) * var(--long)); background:var(--accent); border-radius:0 min(var(--radius), 6px) min(var(--radius), 6px) 0; }
+  .pair em { font:800 27px/1 var(--sans); }
+  .pair div + div i { height:12px; background:var(--mute); } .pair div + div em { font-size:20px; font-weight:700; color:var(--soft); }
+  @media (max-width:800px) {
+    .key { font-size:26px } .rows { left:48px; right:48px; top:222px; row-gap:20px; --long:500px } .row { grid-template-columns:1fr; row-gap:6px; font-size:31px }
+    .pair i { height:26px } .pair em { font-size:32px } .pair div + div i { height:14px } .pair div + div em { font-size:25px }
+  }
+</style>
+<body><div class="card">
+  <div class="head"><h2 data-todo>这组数字说明的那一件事</h2>
+    <div class="key"><span><i style="background:var(--accent)"></i><span data-todo>要突出的那组</span></span><span><i style="background:var(--mute)"></i><span data-todo>用来对照的那组</span></span></div></div>
+  <div class="rows" style="--max:100">
+    <div class="row" data-todo>第一项<div class="pair"><div><i style="--v:80"></i><em>80</em></div><div><i style="--v:60"></i><em>60</em></div></div></div>
+    <div class="row" data-todo>第二项<div class="pair"><div><i style="--v:55"></i><em>55</em></div><div><i style="--v:35"></i><em>35</em></div></div></div>
+    <div class="row" data-todo>第三项<div class="pair"><div><i style="--v:42"></i><em>42</em></div><div><i style="--v:12"></i><em>12</em></div></div></div>
+  </div>
+</div></body></html>

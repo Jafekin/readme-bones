@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- 前后对比：ccf-academic-writing 的旧 README，和新开的 agent 只凭这个 skill 重做出来的 README，都是 GitHub 排版下的第一屏多一点。
+     shots/ 里的截图由 render.py preview 的 page.html 截出来，深浅主题各一套。
+       python3 skills/readme-bones/scripts/render.py html assets/readme/src/compare.html assets/readme/compare.webp --size 1200x800 --themes light,dark --phone 720x1130 -->
+<html lang="zh-CN"><meta charset="utf-8"><title>前后对比</title>
+<link rel="stylesheet" href="bones.css">
+<style>
+  .page { position:absolute; top:112px; width:528px; height:720px; overflow:hidden; border-radius:16px; border:6px solid var(--ink); background:#fff; }
+  .page img { display:block; width:100%; }
+  [data-theme=dark] .page { border:2px solid rgba(160,215,208,.5); background:#0d1117; }
+  .was { left:46px; } .now { left:626px; }
+  .dark { display:none } [data-theme=dark] .light { display:none } [data-theme=dark] .dark { display:block }
+  .tag { position:absolute; top:42px; font-size:36px; font-weight:900; } .tag.a { left:52px } .tag.b { left:632px }
+  @media (max-width:800px) {
+    .page { left:44px !important; width:632px; border-width:6px; } .was { top:112px; height:396px } .now { top:612px; height:560px }
+    .tag { left:50px !important; font-size:46px } .tag.a { top:34px } .tag.b { top:534px }
+  }
+</style>
+<body><div class="film">
+  <div class="tag cn a"><span lang="zh">之前</span><span lang="en">Before</span></div>
+  <div class="tag cn b"><span lang="zh">之后</span><span lang="en">After</span></div>
+  <div class="page was"><img class="light" src="shots/before-light.webp" alt=""><img class="dark" src="shots/before-dark.webp" alt=""></div>
+  <div class="page now"><img class="light" src="shots/after-light.webp" alt=""><img class="dark" src="shots/after-dark.webp" alt=""></div>
+  <svg id="s"></svg>
+</div>
+<script src="bones.js"></script>
+<script>
+  const draw = () => { const s = document.getElementById('s'); s.replaceChildren(); s.OUT = 6;
+    innerWidth < 800 ? line(s, 360, 532, 360, 588, 26) : line(s, 562, 420, 638, 420, 28); };
+  draw(); addEventListener('resize', draw);
+</script></body></html>

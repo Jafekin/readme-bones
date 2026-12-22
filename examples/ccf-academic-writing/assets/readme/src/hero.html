@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- README 首图。改完在仓库根目录重新导出三张（render.py 来自 readme-bones skill）：
+       python3 <readme-bones>/scripts/render.py html assets/readme/src/hero.html assets/readme/hero.webp \
+         --size 1200x480 --themes light,dark --phone 720x900 \
+         --dpr 1.5 --quality 100
+
+     三句原文取自 scripts/lint_ccf_prose.py 的 run_selftest()，红字是词典里的推荐写法。
+     删除号画在 1em = 100 的坐标里，跟着字号一起缩放。
+     删除线压在字上，导出时会报「对比度只有 3.3 / 2.3」，这是有意的，不用改。 -->
+<html lang="zh-CN">
+<meta charset="utf-8"><title>CCF Academic Writing</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=STIX+Two+Text:wght@500;700&family=Noto+Serif+SC:wght@500;900&family=Zhi+Mang+Xing&display=swap");
+  /* 稿纸、墨、红笔。红色对应脚本终端里的 HARD */
+  :root { --paper:#F5F1E7; --ink:#1C1B19; --soft:#6A655A; --red:#CF2A1E; }
+  :root[data-theme=dark] { --paper:#1E2024; --ink:#F1ECE1; --soft:#A8A296; --red:#FF7262; }
+
+  * { box-sizing:border-box; margin:0; }
+  html, body { width:100%; height:100%; overflow:hidden; background:transparent; }
+  body { color:var(--ink); font:500 34px/1 "STIX Two Text","Noto Serif SC",serif; -webkit-font-smoothing:antialiased; }
+  .card { position:relative; width:100vw; height:100vh; overflow:hidden; background:var(--paper); }
+
+  .say { position:absolute; left:64px; top:62px; }
+  h1 { font-size:94px; line-height:.97; font-weight:700; letter-spacing:-.015em; }
+  .lead { font-size:44px; font-weight:900; margin-top:30px; }
+
+  .page p { position:absolute; left:640px; top:var(--y); white-space:nowrap; }
+  .page p::before { content:attr(data-line); position:absolute; right:calc(100% + 24px); bottom:.1em; font-size:21px; color:var(--soft); }
+  .cut { position:relative; display:inline-block; margin-right:.46em; }
+  .cut svg { position:absolute; left:0; top:0; width:7em; height:1em; overflow:visible; pointer-events:none; fill:none; stroke:var(--red); stroke-width:12; stroke-linecap:round; }
+  .cut i { position:absolute; left:var(--x); bottom:.39em; font:400 2.3em/1 "Zhi Mang Xing"; color:var(--red); white-space:nowrap; transform:rotate(-4deg); transform-origin:0 100%; }
+
+  /* 手机：上下排，字放大 */
+  @media (max-width:800px) {
+    body { font-size:39px; }
+    .say { left:44px; top:44px; }
+    h1 { font-size:94px; }
+    .lead { font-size:54px; margin-top:26px; }
+    .page p { left:92px; top:var(--py); }
+    .page p::before { font-size:24px; right:calc(100% + 12px); }
+  }
+</style>
+<body><div class="card">
+  <div class="say"><h1>CCF<br>Academic<br>Writing</h1><p class="lead">把黑话改回行话。</p></div>
+  <div class="page">
+    <p data-line="012" style="--y:112px;--py:522px">进入<span class="cut">四卡旗舰实验<svg viewBox="0 0 700 100"><path d="M4 59C100 46 200 66 330 53S530 52 596 47c36-4 52-38 28-50-21-10-40 16-22 40"/></svg><i style="--x:.55em">主实验</i></span>前需完成校准。</p>
+    <p data-line="013" style="--y:250px;--py:670px">利用扰动构造<span class="cut">硬负例<svg viewBox="0 0 700 100"><path d="M4 53C60 60 120 46 200 54s70-2 100-6c35-6 50-40 25-51-21-9-38 18-20 41"/></svg><i style="--x:0em">难负样本</i></span>。</p>
+    <p data-line="014" style="--y:388px;--py:818px">准确率从 78.5% <span class="cut">砸穿到<svg viewBox="0 0 700 100"><path d="M4 60C66 50 130 58 190 50s80 2 108-4c36-7 48-38 26-49-20-10-40 14-23 39"/></svg><i style="--x:.16em">降至</i></span> 69.0%。</p>
+  </div>
+</div></body></html>

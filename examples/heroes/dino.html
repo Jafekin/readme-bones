@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Jafekin/dino 的首图样稿。图形：它跑在一块 16×2 的 LCD 上，整张图就是那块屏幕。
+     第二行的恐龙、仙人掌、火圈、流星，点阵直接取自 dino.2.ino 里的 Dinosaur、Cactus、Door、Meteor。 -->
+<html lang="zh-CN"><meta charset="utf-8"><title>Dino LCD Runner</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@900&family=Barlow+Condensed:wght@600&display=swap");
+  * { box-sizing:border-box; margin:0 } html, body { width:100%; height:100%; overflow:hidden; background:transparent }
+  .pcb { position:relative; width:100vw; height:100vh; background:#0A3A75; border-radius:18px; overflow:hidden; color:#DCE9FF; font-family:"Barlow Condensed","Noto Sans SC",sans-serif }
+  .bezel { position:absolute; left:34px; right:34px; top:34px; height:296px; background:#0B0E14; border-radius:10px }
+  canvas { position:absolute; left:28px; top:28px; border-radius:4px }
+  .line { position:absolute; left:44px; bottom:40px; font:900 45px/1 "Noto Sans SC"; }
+  .keys { position:absolute; right:44px; bottom:30px; display:flex; gap:20px } .keys div { text-align:center; font-size:21px; letter-spacing:.04em }
+  .keys i { display:block; width:56px; height:56px; margin:0 auto 6px; background:#C9CED6; border-radius:6px; position:relative } .keys i::after { content:""; position:absolute; inset:11px; border-radius:50%; background:#14171D }
+</style>
+<body><div class="pcb"><div class="bezel"><canvas id="c"></canvas></div>
+  <div class="line">两行屏幕，跑一只恐龙。</div>
+  <div class="keys"><div><i></i>SELECT</div><div><i></i>LEFT</div><div><i></i>UP</div><div><i></i>DOWN</div><div><i></i>RIGHT</div></div></div>
+<script>
+  const F = { D:[28,18,17,17,17,18,28,0], I:[14,4,4,4,4,4,14,0], N:[17,17,25,21,19,17,17,0], O:[14,17,17,17,17,17,14,0], L:[16,16,16,16,16,16,31,0], C:[14,17,16,16,16,17,14,0], R:[30,17,17,30,20,18,17,0], U:[17,17,17,17,17,17,14,0], E:[31,16,16,30,16,16,31,0],
+    d:[7,7,6,23,22,22,30,10], c:[20,21,29,5,7,20,28,4], o:[3,5,9,17,17,17,17,17], m:[4,14,31,31,14,14,4,4] };
+  const rows = ['DINO LCD RUNNER ', ' d   c  o c  m  '], c = document.getElementById('c'), W = 1076, H = 240, p = W / 97;
+  c.width = W * devicePixelRatio; c.height = H * devicePixelRatio; c.style.width = W + 'px'; c.style.height = H + 'px';
+  const g = c.getContext('2d'); g.scale(devicePixelRatio, devicePixelRatio); g.fillStyle = '#1F55F0'; g.fillRect(0, 0, W, H);
+  const head = (H - p * 17) / 2;
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) { const on = F[ch] && F[ch][j] >> (4 - i) & 1; g.fillStyle = on ? '#F4F8FF' : '#1C4DDC'; g.fillRect((x * 6 + i + 1) * p + .7, head + (y * 9 + j) * p + .7, p - 1.4, p - 1.4); } }));
+</script></body></html>

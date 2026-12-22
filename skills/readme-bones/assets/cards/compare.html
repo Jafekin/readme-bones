@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- 前后对比。桌面 1200×720，手机 720×860：
+       python3 <skill>/scripts/render.py html assets/readme/src/compare.html assets/readme/compare.webp --size 1200x720 --themes light,dark --phone 720x860
+
+     两边必须是同一个输入、同一种尺寸、真实的结果。图下的正文写清条件：输入是什么、用的哪个版本、有没有人工修改
+     放截图：两张都先用 render.py crop 裁好，把 <img> 的 src 换掉，只露出最能说明问题的上半截
+     放文字：把 <img> 换成 <p>，用 .sheet 里的字号，每边不超过四行 -->
+<html lang="zh-CN">
+<meta charset="utf-8"><title>前后对比</title>
+<link rel="stylesheet" href="cards.css">
+<style>
+  .say2 { position:absolute; left:64px; top:40px; right:64px; display:flex; align-items:center; gap:18px; font-size:24px; font-weight:700; color:var(--soft); }
+  .say2 q { quotes:none; background:var(--paper); color:#14212B; border:var(--edge); border-radius:var(--radius); padding:13px 22px; font-size:25px; }
+  .shot { padding:0; } .shot img { display:block; width:100%; }
+  .flag { position:absolute; z-index:2; left:var(--x); top:var(--y); transform:rotate(calc(var(--r) * var(--tilt))); padding:9px 20px; border:var(--edge); border-radius:calc(var(--radius) * .6); font-size:26px; font-weight:900; color:#14212B; background:var(--bg); }
+  .go { position:absolute; z-index:3; left:476px; top:350px; width:86px; height:86px; border-radius:50%; background:var(--accent); display:grid; place-items:center; }
+  @media (max-width:800px) {
+    .say2 { left:44px; right:44px; top:40px; } .say2 span { display:none } .say2 q { font-size:29px; }
+    .was { left:36px !important; top:150px !important; width:430px !important; height:420px !important }
+    .now { left:204px !important; top:392px !important; width:480px !important; height:520px !important }
+    .was-flag { left:22px !important; top:128px !important } .now-flag { left:520px !important; top:366px !important } .flag { font-size:32px }
+    .go { left:96px; top:596px; width:96px; height:96px }
+  }
+</style>
+<body><div class="card">
+  <div class="say2"><span>输入</span><q data-todo>把真实的那句输入写在这里</q></div>
+  <div class="sheet shot was" style="--x:64px;--y:136px;--w:440px;--h:560px;--r:-2deg"><img src="before.webp" alt=""></div>
+  <div class="sheet shot now" style="--x:548px;--y:118px;--w:588px;--h:640px;--r:1.5deg"><img src="after.webp" alt=""></div>
+  <div class="flag was-flag" style="--x:40px;--y:118px;--r:-5deg;--bg:#D9CFBA">之前</div>
+  <div class="flag now-flag" style="--x:1040px;--y:98px;--r:5deg;--bg:var(--mint)">之后</div>
+  <div class="go"><svg width="46" height="40" viewBox="0 0 46 40"><path d="M4 20h34M24 5l15 15-15 15" fill="none" stroke="#FFFAF0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</div></body></html>

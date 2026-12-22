@@ -1,0 +1,18 @@
+/* README Bones 自己的样子：浅色是骨骼标本，深色是 X 光片。没有用 skill 里的模板。 */
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+SC:wght@500;700;900&display=swap");
+:root { --ground:#9ED8CB; --ink:#0B2A33; --soft:#1C4852; --bone:#FFFCF0; --outline:#0B2A33; --shine:#E9DFC2; --wire:rgba(11,42,51,.34); --mark:#D8371A; }
+:root[data-theme=dark] { --ground:#0A222B; --ink:#EAF8F5; --soft:#A3CBC8; --bone:#DDF6F1; --outline:transparent; --shine:#8CCBC4; --wire:rgba(160,215,208,.34); --mark:#FF8A6B; }
+* { box-sizing:border-box; margin:0; }
+html, body { width:100%; height:100%; overflow:hidden; background:transparent; }
+body { font-family:"Fredoka","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; }
+.film { position:relative; width:100vw; height:100vh; overflow:hidden; border-radius:30px; background:var(--ground); }
+[data-theme=dark] .film { background:radial-gradient(120% 150% at 50% 34%, #12414C 0, #0A222B 46%, #061219 100%); }
+.film > svg { position:absolute; inset:0; width:100%; height:100%; }
+.in path { stroke:var(--bone); } .in circle { fill:var(--bone); } .out path { stroke:var(--outline); } .out circle { fill:var(--outline); }
+.shine { stroke:var(--shine); opacity:.75; }
+[data-theme=dark] .bone { opacity:.7; mix-blend-mode:screen; } [data-theme=dark] .out { display:none; } [data-theme=dark] .shine { opacity:.3; }
+[data-theme=dark] .film > svg { filter:drop-shadow(0 0 14px rgba(140,230,215,.4)); }
+h2 { font-weight:700; letter-spacing:-.005em; }
+h2, .cn { font-family:"Fredoka","Noto Sans SC",sans-serif; font-weight:900; }
+[data-lang=en] [lang=zh], :root:not([data-lang=en]) [lang=en] { display:none; }
+@media (max-width:800px) { .film { border-radius:44px; } }

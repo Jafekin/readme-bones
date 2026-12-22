@@ -1,4 +1,4 @@
 interface:
   display_name: "README Bones"
-  short_description: "按实测过的骨架写 GitHub README，并用真实渲染检查首屏、深色和手机效果"
+  short_description: "先搭骨架再做图，重做 GitHub README，并按真实渲染检查首屏、深色和手机效果"
   default_prompt: "使用 $readme-bones 重做这个仓库的 README，先给我看预览，不要提交。"

@@ -17,7 +17,7 @@ GitHub 会改版。结果和这里对不上时，以 `render.py preview` 和线�
 
 社区文件（CONTRIBUTING、CODE_OF_CONDUCT、SECURITY）可以放进 `.github/`，根目录每少一个条目，README 就往上提 41px。
 
-## 深浅主题
+## 深浅主题和手机图
 
 | 写法 | 结果 | 来源 |
 |---|---|---|
@@ -26,6 +26,17 @@ GitHub 会改版。结果和这里对不上时，以 `render.py preview` 和线�
 | 不写颜色的 Mermaid | 自动适配两种主题 | 页 |
 | 写了 `style` 颜色的 Mermaid | 颜色写死，深色下连线标签变得难读 | 页 |
 | 透明底的深色 logo，没有 `<picture>` | 深色主题下看不见 | 页 |
+| `<source media="(max-width: 600px)">` | 生效，手机上换成另一张图。NVIDIA/NemoClaw 在用 | 页 |
+
+手机图和深浅两版一起用时，写法不同，结果不同。在真实页面上按「站内主题 自动/浅/深 × 系统 浅/深 × 宽 1280/390px」测了 12 种情况：
+
+| 写法 | 显示正确 | 错在哪 |
+|---|---|---|
+| 手机图只做一版，`(max-width: 600px)` 放在第一个 `<source>` | **12 / 12** | |
+| 手机图也分深浅，写成 `(max-width: 600px) and (prefers-color-scheme: dark)` | 10 / 12 | 用户在站内选了深色后，GitHub 会把整条 `media` 替换掉，宽度条件丢失，桌面也显示手机图 |
+| 手机图只做一版，放在深色图后面 | 9 / 12 | 手机处于深色时先匹配到桌面的深色图 |
+
+`check.py` 会指出后两种写法。
 
 ## HTML
 
@@ -35,11 +46,12 @@ GitHub 会改版。结果和这里对不上时，以 `render.py preview` 和线�
 | `align`、`valign`、`width`、`height`、`title` 属性 | 保留 | 接 |
 | `<font>`、`<center>`、`<u>`、`<button>` | 标签去掉，只剩文字 | 接 |
 | `<iframe>` | 变成一段可见的源码 | 接 |
+| `<h1>`、`<h2>` 里放图片 | 图片下面多一条贯穿整行的横线 | 页 |
 | `<p align="center">` 里空一行再写 Markdown | 空行之后不再居中 | 接、文 |
 | `<div align="center">` 里空一行再写 Markdown | 正常居中 | 接 |
 | 紧跟在 HTML 标签下一行的 Markdown，中间没空行 | 不解析，`**` 原样显示 | 接 |
 | `<details>` 里的 Markdown | `</summary>` 后面空一行才会解析 | 接 |
-| 表格单元格里的 `` `a|b` `` | `|` 仍会切断单元格，写成 `\|` | 接、文 |
+| 表格单元格里的代码含有竖线 | 竖线仍会切断单元格，前面要加反斜杠 | 接、文 |
 
 ## 提示框
 

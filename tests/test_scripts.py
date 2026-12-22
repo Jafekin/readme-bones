@@ -3,6 +3,8 @@
 check.py 的用例不联网。render.py 的用例需要本机有 Chrome，没有就跳过；preview 需要联网，这里不测。
 """
 import importlib.util
+import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -79,6 +81,20 @@ class Check(unittest.TestCase):
         _, warnings = self.run_on(text, a_dot_svg='<svg xmlns="http://www.w3.org/2000/svg"><style>@media (prefers-color-scheme: dark){}</style><text>hi</text></svg>')
         self.assertLessEqual({"SVG 字体", "SVG 主题", "兜底图"}, warnings)
 
+    def test_phone_images(self):
+        phone, dark, both = ('<source media="%s" srcset="a.webp">' % m for m in ("(max-width: 600px)", "(prefers-color-scheme: dark)", "(max-width: 600px) and (prefers-color-scheme: dark)"))
+        page = '# A\n\n<picture>%s<img src="a.webp" alt="x"></picture>\n'
+        for sources, label in ((phone + dark, None), (dark + phone, "手机图不生效"), (both + phone + dark, "手机图串到桌面")):
+            _, warnings = self.run_on(page % sources, a_dot_webp="x")
+            self.assertEqual(warnings & {"手机图不生效", "手机图串到桌面"}, {label} - {None}, sources)
+
+    def test_translations_stay_in_sync(self):
+        body = "# A\n\n[%s](%s)\n\n## 安装\n\n```bash\nnpm i x\n```\n"
+        _, warnings = self.run_on(body % ("English", "README.en.md"), README_dot_en_dot_md=body % ("中文", "README.md"))
+        self.assertEqual(warnings, set())
+        _, warnings = self.run_on(body % ("安装", "#安装"), README_dot_en_dot_md=body % ("中文", "README.md") + "\n## More\n")
+        self.assertEqual(warnings, {"语言版本不同步", "没有语言入口"})
+
     def test_repeats_secrets_and_paths(self):
         line = "把一个文件夹的 Markdown 变成可以搜索和编辑的知识库"
         token = "ghp_" + "a1B2" * 9
@@ -90,7 +106,7 @@ class Check(unittest.TestCase):
         subprocess.run(["git", "init", "-q", self.root], check=True)
         errors, warnings = self.run_on("# A\n\n![图](out/a.png) ![图](new.png)\n", out__a_dot_png="x", new_dot_png="x", _dot_gitignore="out/\n")
         self.assertIn("被 git 忽略", errors)
-        self.assertIn("还没提交", warnings)
+        self.assertNotIn("new.png", " ".join(warnings))
 
     def test_autolink_cjk_and_hero_without_h1(self):
         errors, warnings = self.run_on("# A\n\n打开 http://127.0.0.1:4173，用 admin 登录。\n")
@@ -138,10 +154,35 @@ class Render(unittest.TestCase):
             self.assertTrue((root / "b-light.webp").exists() and (root / "b-dark.webp").exists())
             self.assertIn("「tiny」", done.stdout)
             self.assertNotIn("chrome", done.stdout)
-            banner = SCRIPTS.parent / "assets/banner.html"
-            done = self.run_cli("html", banner, root / "tpl.webp", "--size", "1280x320", "--themes", "light,dark")
+
+    def test_card_checks(self):
+        page = ('<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff;color:#111;font:30px sans-serif">'
+                '<p style="color:#ddd">faint words</p><p>under a box</p><div style="position:absolute;left:0;top:90px;width:900px;height:60px;background:#0a0"></div>'
+                '<p style="margin-top:60px" data-todo>placeholder</p><p>all good here</p><img src="nope.webp" width="40" height="40">')
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "c.html").write_text(page, encoding="utf-8")
+            done = self.run_cli("html", root / "c.html", root / "c.webp", "--size", "1200x480", "--phone", "720x640", "--set", "lang=en")
             self.assertEqual(done.returncode, 0, done.stderr)
-            self.assertNotIn("提醒", done.stdout, done.stdout)
+            self.assertTrue((root / "c.webp").exists() and (root / "c-phone.webp").exists())
+            for expected in ("看不清：「faint words」", "盖住或跑出画布：「under a box」", "占位内容还没换：「placeholder」", "图片没加载出来：nope.webp"):
+                self.assertIn(expected, done.stdout)
+            self.assertNotIn("all good here", done.stdout)
+
+    def test_templates_pass_their_own_checks(self):
+        """每个模板按自己注释里写的命令导出，除了占位内容不应有别的提醒。"""
+        cards = SCRIPTS.parent / "assets/cards"
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copytree(cards, root / "src")
+            for name in ("before", "after"):
+                (root / f"src/{name}.webp").write_bytes(png(600, 800))
+            for source in sorted((root / "src").glob("*.html")):
+                size, phone = re.search(r"--size (\d+x\d+) .*?--phone (\d+x\d+)", source.read_text(encoding="utf-8")).groups()
+                done = self.run_cli("html", source, root / f"{source.stem}.webp", "--size", size, "--themes", "light,dark", "--phone", phone)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                notes = [line for line in done.stdout.split("\n") if "提醒  " in line and "占位内容" not in line and "字体" not in line and "Google Fonts" not in line]
+                self.assertEqual(notes, [], source.name)
 
 
 if __name__ == "__main__":

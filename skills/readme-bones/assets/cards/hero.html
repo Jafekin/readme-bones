@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- 首图。桌面 1200×480 深浅各一版，手机 720×720 一版：
+       python3 <skill>/scripts/render.py html assets/readme/src/hero.html assets/readme/hero.webp --size 1200x480 --themes light,dark --phone 720x720
+
+     1 样子：先在 cards.css 里定颜色、圆角、线条、字体。没有现成视觉时再选起点：data-look="line|print|desk"，data-palette="sun|leaf|plain"
+     2 左边：名字、一句话。这句话负责让人记住，README 正文第一句负责说清楚，两句别写成一样
+     3 右边：下面四种只留最像你项目的一种，其余删掉，内容换成项目里真实的命令、界面、代码或产物
+     换完一处就删掉那处的 data-todo，导出时会提醒还剩哪些没换 -->
+<html lang="zh-CN" data-kind="cli">
+<meta charset="utf-8"><title>首图</title>
+<link rel="stylesheet" href="cards.css">
+<style>
+  .stage { display:none } [data-kind=cli] .cli, [data-kind=app] .app, [data-kind=lib] .lib, [data-kind=skill] .skill { display:block }
+</style>
+<body><div class="card">
+  <div class="say">
+    <h1 data-todo>项目名</h1>
+    <p class="lead" data-todo>让人记住的一句话。</p>
+    <p class="sub" data-todo>给谁用，或者换来什么</p>
+  </div>
+
+  <!-- 命令行工具：真实的一条命令和输出，旁边压一张它产出的东西 -->
+  <div class="stage cli">
+    <div class="sheet" style="--x:304px;--y:220px;--w:252px;--h:216px;--r:6deg;--bg:var(--mint);padding-top:104px"><small style="--tag:#0C5B49" data-todo>产出的文件</small><i class="ln" style="--c:#79C6B0"></i><i class="ln" style="--c:#79C6B0"></i><i class="ln" style="--c:#79C6B0;--l:60%"></i></div>
+    <div class="sheet term" style="--x:12px;--y:56px;--w:508px;--h:216px;--r:-3deg" data-todo><u>❯</u> 真实的命令 --参数
+第一行真实输出
+第二行真实输出
+<i>最后一行，例如耗时</i></div>
+    <div class="ticket" style="--x:40px;--y:326px;--r:-6deg" data-todo>一个实测数字</div>
+  </div>
+
+  <!-- 有界面的应用：简化后的主界面，压一张最关键的局部 -->
+  <div class="stage app">
+    <div class="sheet" style="--x:6px;--y:54px;--w:470px;--h:312px;--r:-3deg;padding:0;display:flex">
+      <div style="width:132px;background:#EFE6D3;padding:26px 20px"><i class="ln" style="--c:var(--night);--l:70%;--m:0px;--t:13px"></i><i class="ln" style="--m:26px"></i><i class="ln" style="--c:var(--coral)"></i><i class="ln"></i><i class="ln" style="--l:64%"></i></div>
+      <div style="flex:1;padding:26px 28px"><b style="margin:0;font-size:25px" data-todo>真实的一条标题</b><i class="ln" style="--m:16px"></i><i class="ln" style="--l:82%"></i>
+        <span class="px" style="height:98px;margin-top:20px"></span><i class="ln" style="--m:20px"></i><i class="ln" style="--l:56%"></i></div></div>
+    <div class="sheet" style="--x:318px;--y:206px;--w:240px;--h:214px;--r:6deg;--bg:var(--night);--fg:#EAF4EF"><small data-todo>最关键的局部</small>
+      <span class="px" style="--c:var(--sun);height:54px;margin-top:16px"></span><i class="ln" style="--c:#4B6170;--m:18px"></i><i class="ln" style="--c:#4B6170;--l:60%"></i></div>
+  </div>
+
+  <!-- 库、SDK：能直接跑的几行代码，压一张运行结果 -->
+  <div class="stage lib">
+    <div class="sheet code" style="--x:8px;--y:56px;--w:510px;--h:222px;--r:-3deg" data-todo><i># 三到五行能直接跑的代码</i>
+from 包名 import 函数
+r = 函数("真实输入")
+print(r)</div>
+    <div class="sheet term" style="--x:250px;--y:284px;--w:300px;--h:138px;--r:4deg" data-todo><i>运行结果</i>
+真实输出</div>
+  </div>
+
+  <!-- skill、生成类工具：同一个输入，之前和之后 -->
+  <div class="stage skill">
+    <div class="sheet" style="--x:14px;--y:52px;--w:330px;--h:230px;--r:-5deg;--bg:#EDE4D2"><small style="--tag:#6B5D3E" data-todo>之前</small>
+      <p data-todo>真实输入里最典型的一两句</p></div>
+    <div class="sheet" style="--x:212px;--y:214px;--w:340px;--h:210px;--r:3deg;--bg:var(--mint)"><small style="--tag:#0C5B49" data-todo>之后</small>
+      <p style="font-size:27px;font-weight:700" data-todo>真实输出里对应的那一句</p></div>
+  </div>
+</div></body></html>

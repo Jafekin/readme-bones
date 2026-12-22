@@ -1,123 +1,173 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/banner-dark.webp" />
-    <img src="assets/readme/banner-light.webp" width="100%" alt="README Bones 横幅" />
+    <source media="(max-width: 600px)" srcset="assets/readme/hero-phone.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.webp">
+    <img src="assets/readme/hero-light.webp" width="100%" alt="用骨头拼成的 README。README Bones：先搭骨架，再谈好看。">
   </picture>
 </p>
 
 <p align="center">
   <a href="#安装"><b>安装</b></a> ·
-  <a href="#核心能力">能力</a> ·
-  <a href="#命令行工具">命令行</a> ·
-  <a href="#实证依据">依据</a> ·
-  <a href="#数据与边界">边界</a>
+  <a href="#效果">效果</a> ·
+  <a href="#它怎么做">它怎么做</a> ·
+  <a href="#规则从哪来">规则从哪来</a> ·
+  <a href="#单独用脚本">单独用脚本</a> ·
+  <a href="README.en.md">English</a>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-b8331f" alt="许可：MIT" /></a>
-  <img src="https://img.shields.io/badge/Python-3.9%2B-1f1f1d" alt="Python 3.9+" />
-  <img src="https://img.shields.io/badge/Dependencies-Zero-1f1f1d" alt="零 Python 依赖" />
+  <a href="https://github.com/Jafekin/readme-bones/actions/workflows/tests.yml"><img src="https://github.com/Jafekin/readme-bones/actions/workflows/tests.yml/badge.svg" alt="测试状态"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-0B2A33" alt="需要 Python 3.9 以上">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0B2A33" alt="MIT 许可"></a>
 </p>
 
-<p align="center"><b>给 Claude Code、Codex 与 Antigravity 用的 GitHub README 写作、配图与线上验收技能。</b></p>
+<h3 align="center">重做 GitHub README 的 agent skill：排内容，配图，再按 GitHub 的真实排版检查。</h3>
 
 <p align="center">
-  从代码、清单和运行结果出发重写文档，避免编造卖点或照抄旧文；附带零依赖 Python 脚本，按 GitHub 真实管线切片预览并拦截线上翻车。<br />
-  不适用于 API 参考手册、独立文档站或更新日志。
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/showcase-dark.webp" />
-    <img src="assets/readme/showcase-light.webp" width="100%" alt="左侧列出 6 类 GitHub 线上渲染翻车，右侧展示 check.py 报错与三视口预览结构" />
-  </picture>
+  规则来自 790 份 README 的对照。图从每个项目自己身上取材，不套同一个模板。<br>
+  不写 API 文档和更新日志。做图和预览需要本机有 Chrome。
 </p>
 
 ## 安装
-
-### 作为 Agent Skill 安装
-
-推荐使用 `skills` CLI 一键安装：
 
 ```bash
 npx skills add Jafekin/readme-bones
 ```
 
-也可以手动克隆后将 `skills/readme-bones` 复制或软链接到对应客户端的技能目录：
+Claude Code、Codex、Cursor 等支持 skill 的 agent 都能装。然后在你的项目里说：
+
+```text
+用 readme-bones 重做这个仓库的 README，
+先给我看预览，不要提交。
+```
+
+只要其中一部分也行：
+
+| 想要什么 | 这样说 |
+|---|---|
+| 只要一张图 | 用 readme-bones 做一张首图，README 不要动。 |
+| 只挑毛病 | 用 readme-bones 审查这份 README，列出问题，不要改。 |
+| 嫌太长 | 用 readme-bones 精简 README，删掉的内容搬进 `docs/`。 |
+
+## 效果
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/compare-phone.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/compare-dark.webp">
+    <img src="assets/readme/compare-light.webp" width="100%" alt="同一个仓库的两份 README。之前：大段特性说明和目录树。之后：红笔改稿的首图、一句话、一行安装、改写前后的对照表。">
+  </picture>
+</p>
+
+同一个仓库的[之前](https://github.com/Jafekin/ccf-academic-writing/blob/c7dae008ab7c86b13cc6dd368d0eb1d0576ddc7c/README.md)和[之后](examples/ccf-academic-writing/README.md)。动手的是一个没有任何背景信息的新 Claude Code 会话（Opus 5.6），要求就是上面那句话，约 30 分钟做完。成品没有人工修改，放进这个仓库时只把站内链接换成了完整地址。
+
+它没有照抄旧文，而是对着代码核了一遍，查出旧 README 的几处错误：规则写着「九大类」，实际是七类；PPT 备注的定位标签写错了；推荐的 CI 命令永远查不到东西。
+
+## 它怎么做
+
+**先看装起来要多久，再定顺序。** 一行命令就能装的，安装放在最前面；要部署的，先拿出证据，再讲怎么装。
+
+**证据只选一样。** 命令行工具放一条命令和输出，应用放裁好的截图，生成类工具放前后对比，主打性能的放不超过五根柱子。
+
+**图从项目自己身上来。** 下面是给作者另外四个仓库画的首图样稿：
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/readme/sample-dino.webp" width="100%" alt="一块蓝色的 16×2 LCD 屏幕，上面是点阵字 DINO LCD RUNNER 和一只恐龙">
+      <p><b><a href="https://github.com/Jafekin/dino">dino</a>，单片机小游戏。</b>整张图就是它的屏幕，恐龙的点阵取自游戏源码。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/readme/sample-font-agent.webp" width="100%" alt="一张黑色拓片，上面是甲骨文的山、木、日、月，下面对着今天的字">
+      <p><b><a href="https://github.com/Jafekin/font_agent">font_agent</a>，古文字识别。</b>它处理的是古籍图像，就画一张拓片。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/readme/sample-alphameow.webp" width="100%" alt="木色棋盘上，一枚写着喵的棋子长着猫耳朵，正在走一步棋">
+      <p><b><a href="https://github.com/Jafekin/AlphaMeow">AlphaMeow</a>，象棋机器人。</b>名字里有猫，棋子就长出耳朵。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/readme/sample-colab-mcp.webp" width="100%" alt="一条橙色的进程线穿过写着 timeout 的虚线继续往前，标着 status=running">
+      <p><b><a href="https://github.com/Jafekin/colab-mcp">colab-mcp</a>，远程终端。</b>超时之后进程还在，图里只画这一件事。</p>
+    </td>
+  </tr>
+</table>
+
+**每张图三个版本。** 桌面浅色、桌面深色，手机上另排一版。缩到手机宽度后看不清的字、对比度不够的颜色、被盖住的文字，导出时都会报出来。
+
+**交付前先自己看一遍。** 它按 GitHub 的排版截出桌面和手机的每一屏，逐张看过再给你。提交和推送等你开口。
+
+## 规则从哪来
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/bars-phone.webp">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/bars-dark.webp">
+    <img src="assets/readme/bars-light.webp" width="100%" alt="爆火项目和普通项目的对比。有一张大图：81% 对 61%。第一条命令只有一行：48% 对 35%。图片分深浅两版：44% 对 11%。开头有一行导航：39% 对 21%。">
+  </picture>
+</p>
+
+2026-12-22 用 GitHub 接口取了三组项目：爆火的（2025 年 9 月以后创建，星数最高的一批）、历史高星的、同期普通的，去重后 790 个。命令那一项只算有命令的项目。
+
+有些常见的说法，数据并不支持：
+
+| 常听到的 | 实际上 |
+|---|---|
+| 安装命令必须放进首屏 | 爆火和普通项目都只有约 11% 做到。例外是 skill，爆火的里有 20% |
+| README 越短越好 | 爆火项目的中位数是 1945 词，普通项目是 1117 词 |
+| 徽章别超过 5 个 | 超过 6 个的，爆火项目占 43%，普通项目占 7% |
+| 首图做成细长的横幅 | 爆火项目首图的宽高比中位数是 1.78，接近 16:9 |
+
+这些是相关，不是因果，照着做不会让项目变火。完整数据在 [research/](research)，取舍的理由在[依据](skills/readme-bones/references/evidence.md)。
+
+另一半规则来自实测。例如手机图和深色图写进同一个 `media`，用户在 GitHub 手动选了深色之后，桌面也会显示成手机图。这类坑都记在 [GitHub 上的实际行为](skills/readme-bones/references/github.md)里，不装 skill 也值得翻一遍。
+
+## 单独用脚本
+
+不用 agent 也能跑，只要 Python 3.9+，没有第三方依赖：
 
 ```bash
 git clone https://github.com/Jafekin/readme-bones.git
-ln -s "$PWD/readme-bones/skills/readme-bones" ~/.claude/skills/readme-bones
-# Codex / Antigravity 同样可链接到 ~/.codex/skills/readme-bones 或 ~/.gemini/config/skills/readme-bones
+python3 readme-bones/skills/readme-bones/scripts/check.py README.md
 ```
 
-安装后，在需要撰写、精简或重做仓库首页时会自动触发，也可显式输入 `$readme-bones` 或 `/readme-bones`，例如：
+会看到这样的结果（节选）：
 
-> 使用 `$readme-bones` 重做这个仓库的 README，生成编辑风双主题横幅并用预览切片检查浅色、深色和手机效果，暂不提交。
+```text
+README.md  章节 8 · 配图 8 · 徽章 4 · 第一个命令块在 L84，6 行
+  提醒  L4    重复  「以 Markdown 源文件为中心的自托管知识库」在 L4、L24
+  提醒  L84   命令太多  第一次运行要敲 6 行；能合并就合并，其余写成后续步骤
+  提醒  L93   链接粘连  裸链接紧跟中文或全角标点会被 GitHub 一起吞进 URL；用 <http://...> 包起来
+```
 
-## 核心能力
+| 命令 | 做什么 |
+|---|---|
+| `check.py README.md --online` | 再检查外链、徽章状态和安装命令里的地址 |
+| `render.py preview README.md` | 按 GitHub 的排版截出桌面浅色、深色和手机的每一屏 |
+| `render.py html 图.html 图.webp` | 把 HTML 画的图导出成深色、浅色、手机三版，并检查能不能看清 |
+| `render.py crop 原图 输出` | 从截图里裁一块，用纯色盖住隐私，加框 |
 
-- **编辑风双主题横幅模板**：内置 [`assets/banner.html`](skills/readme-bones/assets/banner.html)（`1280×320`），采用网格底纹、淡点阵、圆角图标、硬阴影微缩卡片与独立浅/深色 `:root` 变量，可直接按项目配色导出 `2560×640` WebP，并默认用 `<p align="center"><picture>` 规避 GitHub 在 `<h1>` 下绘制底线。
-- **三视口像素级渲染预览**：`render.py preview` 调用 GitHub 的 `markdown` 接口并用本机 Chrome / Chromium / Edge 通过 DevTools 协议截图，输出桌面浅色（`838px`）、桌面深色（`838px`）与手机（`324px`）切片，自动统计首屏元素顺序、透明图对比度告警与窄列表格挤压。
-- **零依赖裁剪、纯色遮盖与字号核算**：`render.py crop` 与 `render.py html` 无需 Playwright、Pillow 或 ImageMagick；支持不透明纯色块遮盖敏感信息（拒绝可被还原的模糊或马赛克），并按目标槽位（整行 `838px` / 两列 `391px`）检查缩放后文字是否小于 `10px`。
-- **零误报锚点与线上陷阱检查**：`check.py` 校验本地断链、大小写敏感路径、被 `.gitignore` 忽略的图片、GitHub 会剥离的 `<video>` / `<iframe>` / `<style>`、`<details>` 内退化的提示框、`<p align>` 空行断居中、裸链接吞掉中文标点、SVG 外链与字体风险，以及疑似密钥和本机路径。
+完整参数见各自的 `--help`。`render.py` 需要 Chrome、Chromium 或 Edge。
 
-## 命令行工具
+锚点规则在 23,978 个真实标题上核对过，认得出 99.8%，报出的失效锚点没有误报。
 
-脚本仅依赖 Python 3.9+ 标准库；`render.py` 另外需要本机已安装 Chrome、Chromium 或 Edge（可通过环境变量 `CHROME` 指定路径）。
+## 边界
+
+- `preview` 会把 README 正文发给 GitHub 的渲染接口，本地图片不上传。`check.py` 只在加了 `--online` 时联网。
+- 导出图片时会下载 Google Fonts，缓存在 `~/.cache/readme-bones`。
+- Mermaid 图在预览里只占个位置。
+- skill 的说明是中文写的，做出来的 README 用什么语言跟着你的项目走。
+- 卸载用 `npx skills remove readme-bones`，再删掉上面那个缓存目录。
+
+## 参与开发
 
 ```bash
-# 静态检查（加 --online 额外探测外链 404/410 与徽章失败状态）
-python3 skills/readme-bones/scripts/check.py README.md --online
-
-# 生成桌面浅色、桌面深色与手机 1:1 渲染切片
-python3 skills/readme-bones/scripts/render.py preview README.md --full --out /tmp/readme-preview
-
-# 将 HTML 横幅导出为 2x 双主题 WebP（banner-light.webp / banner-dark.webp）
-python3 skills/readme-bones/scripts/render.py html \
-  assets/readme/src/banner.html assets/readme/banner.webp \
-  --size 1280x320 --themes light,dark
-
-# 从 2x 截图中裁剪局部、纯色遮盖并统一加框
-python3 skills/readme-bones/scripts/render.py crop raw.png assets/readme/editor.webp \
-  --rect 240,80,540,360 --slot 391 --frame '#efeee8' --redact 300,96,120,20
+python3 -m unittest discover -s tests
 ```
 
-## 实证依据
+没有 Chrome 时会跳过做图的用例。想改某条规则，请附上数据或实测结果。
 
-骨架源于 [Jafekin/mykb](https://github.com/Jafekin/mykb) 的实践，并对照 2026-12-22 通过 GitHub API 采集的 790 个去重仓库 README（去掉清单、书与教程后：爆火 254、历史高星 297、普通 302）校正规则。逐项数据见 [`research/data.csv`](research/data.csv)，完整分析见 [`references/evidence.md`](skills/readme-bones/references/evidence.md) 与 [`references/github.md`](skills/readme-bones/references/github.md)。
+## 许可和致谢
 
-| 指标 | 爆火 | 高星 | 普通 |
-| --- | ---: | ---: | ---: |
-| 图片提供深浅两版 | **44%** | 31% | 11% |
-| 首个章节前有一行导航 | **39%** | 26% | 21% |
-| 正文含大图展示 | **81%** | 79% | 61% |
-| 首个命令块仅一行 | **48%** | 55% | 35% |
-| 首个命令块超过三行 | **23%** | 19% | 36% |
-| 定位句词数中位数 | **16** | 17 | 23 |
-
-`check.py` 的标题锚点算法在 23,978 个真实 GitHub 标题上核验，识别率 **99.8%**，失效锚点 **0 误报**；`render.py preview` 排版高度与线上实测误差约 **0.4%**（差异主要来自 Mermaid 占位框）。数据反映相关性而非因果，仅用于否掉缺少依据的教条。
-
-## 数据与边界
-
-| 路径 | 说明 |
-| --- | --- |
-| [`SKILL.md`](skills/readme-bones/SKILL.md) | 技能主入口：13 格骨架、事实核对流程与交付规范 |
-| [`banner.html`](skills/readme-bones/assets/banner.html) | 编辑风双主题横幅 HTML 模板 |
-| [`references/`](skills/readme-bones/references) | 骨架写法、配图规范、GitHub 实测行为与统计依据 |
-| [`scripts/`](skills/readme-bones/scripts) | `check.py` 静态检查器与 `render.py` 渲染 / 制图工具 |
-| [`data.csv`](research/data.csv) | 790 个仓库 README 的原始统计表 |
-| [`test_scripts.py`](tests/test_scripts.py) | 检查器与渲染脚本的单元测试 |
-
-- **联网行为**：`check.py` 默认完全离线，仅在传入 `--online` 时访问外部链接与徽章地址；`render.py preview` 会把 README 的 Markdown 文本发送给 `api.github.com/markdown` 渲染，本地图片在内存中转为 Data URI 拼入预览页，**不会上传到 GitHub**。如仓库尚未准备公开到 GitHub，请在运行 `preview` 前先确认。
-- **未覆盖范围**：不负责生成 API 文档站、更新日志或代为提交推送；`render.py` 的 `preview` 暂不执行真实的 Mermaid 渲染，仅以等高占位框提示。
-
-## 开发与许可
-
-运行全部回归测试（`render.py` 用例在缺少浏览器时会自动跳过）：
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-采用 [MIT](LICENSE) 许可。
+[MIT](LICENSE)。骨架最初来自 [mykb](https://github.com/Jafekin/mykb) 的 README。做卡片的方法参考了 [beautify-github-readme](https://github.com/oil-oil/beautify-github-readme)：先从项目取材再动手，画面归图片、文字归 Markdown。

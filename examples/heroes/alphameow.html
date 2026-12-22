@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Jafekin/AlphaMeow 的首图样稿。图形：名字里有猫，做的是下象棋的机器人，于是棋子长出了耳朵。 -->
+<html lang="zh-CN"><meta charset="utf-8"><title>AlphaMeow</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Baloo+2:wght@800&family=Noto+Sans+SC:wght@900&display=swap");
+  * { box-sizing:border-box; margin:0 } html, body { width:100%; height:100%; overflow:hidden; background:transparent }
+  .board { position:relative; width:100vw; height:100vh; background:#F0C27B; overflow:hidden; color:#3B1D0A }
+  h1 { position:absolute; left:58px; top:132px; font:800 108px/1 "Baloo 2"; letter-spacing:-.03em } p { position:absolute; left:64px; top:276px; font:900 34px/1.4 "Noto Sans SC" }
+  svg { position:absolute; inset:0 } text { font-family:"Ma Shan Zheng"; text-anchor:middle }
+</style>
+<body><div class="board">
+<svg width="1200" height="480" viewBox="0 0 1200 480">
+  <g stroke="#8A5220" stroke-width="4" fill="none"><path d="M690 60H1200M690 240H1200M690 420H1200M690 0V480M870 0V480M1050 0V480"/></g>
+  <path d="M870 240H1030" stroke="#C4281C" stroke-width="7" stroke-dasharray="4 18" stroke-linecap="round"/>
+  <g fill="none" stroke="#C4281C" stroke-width="5" stroke-dasharray="12 12" opacity=".6"><circle cx="870" cy="240" r="62"/></g>
+  <g id="p"><circle cx="690" cy="420" r="68" fill="#FBE7C2" stroke="#3B1D0A" stroke-width="7"/><circle cx="690" cy="420" r="54" fill="none" stroke="#3B1D0A" stroke-width="3"/><text x="690" y="450" font-size="88" fill="#3B1D0A">卒</text></g>
+  <g><circle cx="870" cy="60" r="68" fill="#FBE7C2" stroke="#3B1D0A" stroke-width="7"/><circle cx="870" cy="60" r="54" fill="none" stroke="#3B1D0A" stroke-width="3"/><text x="870" y="90" font-size="88" fill="#3B1D0A">炮</text></g>
+  <g stroke="#C4281C" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M976 196 982 96 1040 142ZM1124 196 1118 96 1060 142Z" fill="#FBE7C2"/><circle cx="1050" cy="240" r="92" fill="#FBE7C2"/><circle cx="1050" cy="240" r="75" fill="none" stroke-width="4"/>
+    <path d="M944 226 906 216M944 252 904 256M1156 226 1194 216M1156 252 1196 256" stroke-width="6"/></g>
+  <text x="1050" y="282" font-size="122" fill="#C4281C">喵</text>
+</svg><h1>AlphaMeow</h1><p>会看棋盘，<br>也会自己落子。</p></div></body></html>

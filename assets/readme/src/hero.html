@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- 首图：用骨头拼出 README，图本身就念作 README Bones。英文版加 --set lang=en，输出名改成 hero-en.webp
+       python3 skills/readme-bones/scripts/render.py html assets/readme/src/hero.html assets/readme/hero.webp --size 1200x480 --themes light,dark --phone 720x780 -->
+<html lang="zh-CN"><meta charset="utf-8"><title>README Bones</title>
+<link rel="stylesheet" href="bones.css">
+<style>
+  .foot { position:absolute; left:64px; right:64px; bottom:46px; display:flex; align-items:baseline; justify-content:space-between; }
+  .foot b { font-size:46px; font-weight:700; letter-spacing:-.01em; } .foot span { font-size:30px; font-weight:900; }
+  [data-lang=en] .foot span { font-family:"Fredoka",sans-serif; font-weight:600; font-size:32px; }
+  @media (max-width:800px) { .foot { left:54px; right:46px; bottom:46px; flex-direction:column; gap:2px; } .foot b { font-size:62px; } .foot span, [data-lang=en] .foot span { font-size:38px; } }
+</style>
+<body><div class="film"><svg id="s"></svg>
+  <div class="foot"><b>README Bones</b><span><span lang="zh">先搭骨架，再谈好看。</span><span lang="en">Structure first, looks second.</span></span></div>
+</div>
+<script src="bones.js"></script>
+<script>
+  const draw = () => { // 手机上拆成 READ / ME 两行
+    const s = document.getElementById('s'), phone = innerWidth < 800;
+    const [rows, h, w, gap, top, step, out] = phone ? [['READ', 'ME'], 192, 26, 58, 74, 262, 6] : [['README'], 212, 28, 60, 78, 0, 6];
+    s.replaceChildren(); s.OUT = out;
+    const probe = el('svg', {}), wide = word(probe, rows[0], 0, 0, h, w, gap);
+    rows.forEach((r, i) => word(s, r, (innerWidth - wide) / 2, top + i * step, h, w, gap));
+  };
+  draw(); addEventListener('resize', draw);
+</script></body></html>

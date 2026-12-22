@@ -5,8 +5,8 @@
       用 GitHub 的 Markdown 接口取 HTML，输出桌面浅色、桌面深色、手机三组切片，并报告首屏情况。
   render.py crop IN OUT --rect X,Y,W,H [--redact X,Y,W,H] [--frame COLOR]
       从截图里裁出局部，遮盖隐私，加框，导出 WebP / PNG。
-  render.py html IN.html OUT --size 1280x320 [--themes light,dark]
-      把 HTML 画的横幅或图表导出成图片，并检查缩小后字还看不看得清。
+  render.py html IN.html OUT --size 1200x480 --themes light,dark [--phone 720x640] [--set lang=en]
+      把 HTML 画的卡片导出成图片，并检查字号、对比度、文字被遮挡和没换掉的占位内容。
 
 只需要 Python 3.9+ 和本机的 Chrome / Chromium / Edge（可用环境变量 CHROME 指定路径）。
 preview 会把 README 正文发给 api.github.com 渲染；本地图片不上传。
@@ -16,12 +16,15 @@ from __future__ import annotations
 import argparse
 import base64
 import glob
+import hashlib
 import html as htmllib
 import json
+import math
 import mimetypes
 import os
 import re
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -31,6 +34,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 # 2026-12 在 github.com 上实测：1280px 视口下正文宽 838px，390px 手机视口下宽 324px。
@@ -38,6 +42,8 @@ DESKTOP, MOBILE, SCREEN = 838, 324, 900
 # 两列表格里每张图的实际显示宽度。
 CELL = 391
 MIN_TEXT = 10
+# 下载过的网络字体放在这里，可以随时删掉。
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache", "readme-bones")
 
 
 # ---------------------------------------------------------------- Chrome
@@ -95,7 +101,7 @@ class Chrome:
         self.proc = subprocess.Popen(
             [exe, "--headless=new", "--remote-debugging-port=0", f"--user-data-dir={self.profile}", "--no-first-run",
              "--no-default-browser-check", "--hide-scrollbars", "--disable-gpu", "--mute-audio", *extra, "about:blank"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=os.name == "posix")
         deadline = time.time() + 25
         while time.time() < deadline and self.proc.poll() is None:
             lines = port_file.read_text().split("\n") if port_file.exists() else []
@@ -172,18 +178,27 @@ class Chrome:
         return base64.b64decode(self.call("Page.captureScreenshot", **options)["data"])
 
     def _kill(self) -> None:
-        if self.proc and self.proc.poll() is None:
-            self.proc.terminate()
+        if not self.proc:
+            return
+        for sign in (signal.SIGTERM, getattr(signal, "SIGKILL", signal.SIGTERM)):
+            try:  # 浏览器有一串子进程，只结束主进程会留下孤儿
+                os.killpg(self.proc.pid, sign) if os.name == "posix" else self.proc.terminate()
+            except (ProcessLookupError, PermissionError):
+                pass
             try:
-                self.proc.wait(8)
+                self.proc.wait(5)
             except subprocess.TimeoutExpired:
-                self.proc.kill()
+                continue
 
     def close(self) -> None:
         if self.sock:
             self.sock.close()
         self._kill()
-        shutil.rmtree(self.profile, ignore_errors=True)
+        for _ in range(10):  # 子进程退出前还会往里写几个文件
+            shutil.rmtree(self.profile, ignore_errors=True)
+            if not os.path.exists(self.profile):
+                break
+            time.sleep(0.2)
 
     def __enter__(self):
         return self
@@ -243,11 +258,13 @@ for (const a of art.querySelectorAll('picture > a')) a.replaceWith(...a.childNod
 for (const d of art.querySelectorAll('.highlight-source-mermaid')) { const n = document.createElement('div'); n.className = 'mermaid-note'; n.textContent = 'Mermaid 图：GitHub 上会渲染，这里只占位'; d.replaceWith(n); }
 window.setTheme = theme => {
   document.documentElement.dataset.theme = theme;
-  // GitHub 按用户在站内选的主题改写 <source>，不是看系统主题。
+  // GitHub 按用户在站内选的主题改写 <source>，不是看系统主题。宽度条件照常由浏览器判断。
   for (const s of document.querySelectorAll('picture source')) {
     s.dataset.media ??= s.getAttribute('media') || '';
-    const m = s.dataset.media.match(/prefers-color-scheme:\s*(\w+)/);
-    if (m) s.setAttribute('media', m[1] === theme ? 'all' : 'not all');
+    const m = s.dataset.media.match(/\(\s*prefers-color-scheme:\s*(\w+)\s*\)/);
+    if (!m) continue;
+    const rest = s.dataset.media.replace(m[0], '').replace(/^\s*and\s+|\s+and\s*$/g, '').replace(/\band\s+and\b/, 'and').trim();
+    s.setAttribute('media', m[1] === theme ? rest || 'all' : 'not all');
   }
 };
 window.settle = () => Promise.race([
@@ -307,19 +324,24 @@ window.blend = async bg => {
 def github_html(text: str) -> str:
     # markdown 模式的换行规则和标题锚点跟 README 一致；gfm 模式是评论区用的，会把换行变成 <br>。
     payload = json.dumps({"text": text, "mode": "markdown"}).encode()
-    if shutil.which("gh"):
-        run = subprocess.run(["gh", "api", "markdown", "--input", "-"], input=payload, capture_output=True)
-        if run.returncode == 0:
-            return run.stdout.decode()
     headers = {"Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "readme-bones"}
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    try:
-        with urllib.request.urlopen(urllib.request.Request("https://api.github.com/markdown", payload, headers), timeout=60) as reply:
-            return reply.read().decode()
-    except (urllib.error.URLError, TimeoutError) as error:
-        sys.exit(f"取不到 GitHub 渲染结果：{error}。检查网络；未登录时每小时限 60 次，可先运行 gh auth login。")
+    reason = ""
+    for attempt in range(4):
+        time.sleep(attempt)
+        if shutil.which("gh"):
+            run = subprocess.run(["gh", "api", "markdown", "--input", "-"], input=payload, capture_output=True)
+            if run.returncode == 0:
+                return run.stdout.decode()
+            reason = run.stderr.decode().strip()
+        try:
+            with urllib.request.urlopen(urllib.request.Request("https://api.github.com/markdown", payload, headers), timeout=30) as reply:
+                return reply.read().decode()
+        except (OSError, urllib.error.URLError) as error:
+            reason = f"{reason}；{error}".strip("；")
+    sys.exit(f"取不到 GitHub 渲染结果：{reason}\n检查网络；未登录时每小时限 60 次，可先运行 gh auth login。")
 
 
 def repo_root(readme: Path) -> Path:
@@ -353,7 +375,7 @@ def preview(args) -> int:
     page = out / "page.html"
     page.write_text(f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body><article class="markdown-body">{body}</article>'
                     f"<script>const SCREEN={SCREEN};{PAGE_JS}</script></body></html>", encoding="utf-8")
-    warnings, files = [], []
+    warnings, files, skipped = [], [], 0
     with Chrome() as chrome:
         report = {}
         for name, width, theme in (("desktop-light", DESKTOP, "light"), ("desktop-dark", DESKTOP, "dark"), ("mobile", MOBILE, "light")):
@@ -363,7 +385,9 @@ def preview(args) -> int:
             chrome.js(f"setTheme('{theme}'), settle()")
             report[name] = data = chrome.js("measure()")
             total = data["height"] + 32
-            limit = total if name == "desktop-light" or args.full else 2 * args.slice
+            limit = total if name != "desktop-dark" or args.full else 2 * args.slice
+            if total > limit:
+                skipped = -(-(total - limit) // args.slice)
             for index, y in enumerate(range(0, min(total, limit), args.slice), 1):
                 file = out / f"{name}-{index}.png"
                 file.write_bytes(chrome.shot((0, y, width + 32, min(args.slice, total - y))))
@@ -398,9 +422,11 @@ def preview(args) -> int:
         warnings.append(f"手机上列太窄，文字会被挤成竖排：{item}")
     for warning in warnings:
         print(f"  提醒  {warning}")
-    print("切片（1:1 显示，请逐张看；图里读不出来的字，访客也读不出来）")
+    print("切片，请逐张看。桌面是 1:1；手机是 2 倍像素，真机上的字只有看到的一半大")
     for file in files:
         print(f"  {file}")
+    if skipped:
+        print(f"  深色后面还有 {skipped} 张没有输出，要看加 --full")
     return 0
 
 
@@ -452,33 +478,158 @@ def crop(args) -> int:
     return 0
 
 
+FONTS = re.compile(r"https://fonts\.googleapis\.com/css2\?[^\"')\s]+")
+
+
+def web_fonts(urls: list, text: str) -> str:
+    """下载页面用到的 Google Fonts，只含出现过的字，内嵌成 data URI。换台机器、断断续续的网络，出来的图都一样。"""
+    def fetch(url: str) -> bytes:
+        for attempt in range(5):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36"}), timeout=10) as reply:
+                    return reply.read()
+            except (OSError, urllib.error.URLError):
+                if attempt == 4:
+                    raise
+                time.sleep(0.5 * attempt)
+
+    text = re.sub(r"/\*.*?\*/|<!--.*?-->", "", text, flags=re.S)
+    chars, sheets = "".join(sorted({c for c in text if c.isprintable()} | {chr(n) for n in range(33, 127)})), []
+    for url in dict.fromkeys(urls):
+        full = f"{htmllib.unescape(url)}&text={urllib.parse.quote(chars, safe='')}"
+        saved = CACHE / f"{hashlib.sha256(full.encode()).hexdigest()[:24]}.css"
+        if not saved.exists():
+            sheet = fetch(full).decode()
+            files = list(dict.fromkeys(re.findall(r"url\((https://fonts\.gstatic\.com/[^)]+)\)", sheet)))
+            with ThreadPoolExecutor(8) as pool:
+                for file, data in zip(files, pool.map(fetch, files)):
+                    sheet = sheet.replace(file, f"data:font/woff2;base64,{base64.b64encode(data).decode()}")
+            CACHE.mkdir(parents=True, exist_ok=True)
+            saved.write_text(sheet, encoding="utf-8")
+        sheets.append(saved.read_text(encoding="utf-8"))
+    return "\n".join(sheets)
+
+
+# 逐段文字量四件事：字号、有没有被别的元素盖住、和背后像素的对比度、是不是没换掉的占位内容。
+CARD_JS = r"""
+window.texts = () => {
+  const out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const node = walk.currentNode, text = node.textContent.trim().replace(/\s+/g, ' '), el = node.parentElement;
+    if (!text || !el || /^(SCRIPT|STYLE|TITLE|TEMPLATE)$/i.test(el.tagName) || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+    const range = document.createRange(); range.selectNodeContents(node);
+    const svg = el.closest('svg'), zoom = svg && svg.viewBox.baseVal.width ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 1;
+    let angle = 0, scale = 1;
+    for (let e = el; e; e = e.parentElement) { const t = getComputedStyle(e).transform; if (t && t !== 'none') { const m = new DOMMatrix(t); angle += Math.atan2(m.b, m.a); scale *= Math.hypot(m.a, m.b); } }
+    const style = getComputedStyle(el), size = parseFloat(style.fontSize) * zoom * scale, points = [], spots = [];
+    for (const r of range.getClientRects()) {
+      if (r.width < 2) continue;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2, half = Math.max(0, r.width / 2 - Math.abs(Math.sin(angle)) * r.height / 2 - 3);
+      for (const f of [-1, -.5, 0, .5, 1]) { points.push([cx + f * half, cy + f * half * Math.tan(angle)]); for (const d of [-.26, 0, .26]) spots.push([cx + f * half, cy + f * half * Math.tan(angle) + d * size]); }
+    }
+    // 从上往下看，遇到真正画了东西的别的元素才算被盖住；透明的画布和空容器不算
+    const paints = e => e instanceof SVGElement ? !e.matches('svg,g') : e.matches('img,canvas,video') || getComputedStyle(e).backgroundImage !== 'none' || !/^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(e).backgroundColor);
+    const hidden = points.filter(([x, y]) => { for (const hit of document.elementsFromPoint(x, y)) { if (hit === el || el.contains(hit) || hit.contains(el)) return false; if (paints(hit)) return true; } return true; }).length;
+    out.push({ text: text.slice(0, 18), size, bold: +style.fontWeight >= 700, color: svg && el.closest('text') ? style.fill : style.color, spots, hidden, decor: !!el.closest('[data-decorative]'), todo: !!el.closest('[data-todo]') });
+  }
+  return out;
+};
+window.blank = on => { document.getElementById('__blank')?.remove(); if (on) { const s = document.createElement('style'); s.id = '__blank'; s.textContent = '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}svg text,svg tspan{fill:transparent!important}'; document.head.append(s); } };
+window.contrast = async (shot, list) => {
+  const i = new Image(); i.src = 'data:image/png;base64,' + shot; await i.decode();
+  const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
+  const lum = p => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(p[0]) + .7152 * f(p[1]) + .0722 * f(p[2]); };
+  const dot = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  return list.map(t => {
+    dot.clearRect(0, 0, 1, 1); dot.fillStyle = t.color; dot.fillRect(0, 0, 1, 1); const ink = lum(dot.getImageData(0, 0, 1, 1).data);
+    const all = t.spots.filter(([x, y]) => x >= 0 && y >= 0 && x < c.width && y < c.height).map(([x, y]) => { const p = g.getImageData(x, y, 1, 1).data; if (p[3] < 200) return 21; const back = lum(p); return (Math.max(ink, back) + .05) / (Math.min(ink, back) + .05); }).sort((a, b) => a - b);
+    return all.length ? all[Math.ceil(all.length * .34)] ?? all.at(-1) : 21;
+  });
+};
+"""
+
+
+def canvas(text: str) -> tuple:
+    match = re.fullmatch(r"(\d+)x(\d+)", text)
+    if not match:
+        raise argparse.ArgumentTypeError("格式是 宽x高，例如 1200x480")
+    return int(match.group(1)), int(match.group(2))
+
+
+def inspect_card(chrome: Chrome, width: int, height: int, slot: int) -> list:
+    """返回这一版卡片的问题。slot 是它在 README 里的显示宽度。"""
+    found, notes = chrome.js("texts()"), []
+    if chrome.js("document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1"):
+        notes.append(f"内容超出 {width}×{height} 画布，边缘会被裁掉")
+    broken = chrome.js("[...document.images].filter(i => i.getClientRects().length && !i.naturalWidth).map(i => i.getAttribute('src'))")
+    if broken:
+        notes.append(f"图片没加载出来：{'、'.join(broken)}")
+    todo = [t["text"] for t in found if t["todo"]]
+    if todo:
+        notes.append(f"模板的占位内容还没换：「{'」「'.join(dict.fromkeys(todo[:6]))}」。换成项目里真实的内容，再删掉 data-todo")
+    found = [t for t in found if not t["decor"]]
+    sizes = {}
+    for t in found:
+        if t["size"] * slot / width < MIN_TEXT * 0.98:  # 22px 缩到手机上是 9.9px，算合格
+            sizes.setdefault(round(t["size"], 1), []).append(t["text"])
+    for size, texts in sorted(sizes.items()):
+        notes.append(f"{size:g}px 的字在 README 里只剩 {size * slot / width:.1f}px：「{'」「'.join(texts[:3])}」。放大到 {math.ceil(MIN_TEXT * 0.98 * width / slot)}px 以上，或删掉")
+    covered = [t["text"] for t in found if t["hidden"]]
+    if covered:
+        notes.append(f"文字被别的元素盖住或跑出画布：「{'」「'.join(covered[:4])}」")
+    chrome.js("blank(true)")
+    shot = base64.b64encode(chrome.shot((0, 0, width, height))).decode()
+    chrome.js("blank(false)")
+    ratios = chrome.js(f"contrast({json.dumps(shot)}, {json.dumps(found)})") if found else []
+    for t, ratio in zip(found, ratios):
+        shown = t["size"] * slot / width
+        need = 3 if shown >= 24 or (t["bold"] and shown >= 18) else 4.5
+        if ratio < need and not t["hidden"]:
+            notes.append(f"对比度只有 {ratio:.1f}，看不清：「{t['text']}」，至少要 {need}")
+    return notes
+
+
 def html(args) -> int:
     source, target = Path(args.input).resolve(), Path(args.output)
     kind = image_format(target)
-    match = re.fullmatch(r"(\d+)x(\d+)", args.size)
-    if not match:
-        sys.exit("--size 的格式是 宽x高，例如 1280x320")
-    width, height = int(match.group(1)), int(match.group(2))
     themes = [t.strip() for t in args.themes.split(",") if t.strip()]
+    jobs = [(target if len(themes) == 1 else target.with_name(f"{target.stem}-{t}{target.suffix}"), args.size, t, args.slot) for t in themes]
+    if args.phone:  # 手机图两种主题共用一版，写成 <picture> 的第一个 <source>
+        jobs.append((target.with_name(f"{target.stem}-phone{target.suffix}"), args.phone, themes[0], MOBILE))
+    data = dict(pair.split("=", 1) for pair in args.set)
     target.parent.mkdir(parents=True, exist_ok=True)
+    problems = 0
     with Chrome() as chrome:
-        for theme in themes:
+        sources = [source.read_text(encoding="utf-8"), *(f.read_text(encoding="utf-8") for kind in ("*.css", "*.js") for f in sorted(source.parent.glob(kind)))]
+        fonts = FONTS.findall("".join(sources))
+        if fonts:  # 页面自己不联网取字体，由下面注入
+            chrome.call("Network.enable")
+            chrome.call("Network.setBlockedURLs", urls=["*fonts.googleapis.com*", "*fonts.gstatic.com*"])
+            try:
+                fonts = web_fonts(fonts, "".join(sources))
+            except (OSError, urllib.error.URLError) as error:
+                fonts, problems = "", 1
+                print(f"  提醒  取不到 Google Fonts（{error}），用了本机字体，成品和联网时不一样。联上网重新导出")
+        for file, (width, height), theme, slot in jobs:
             chrome.viewport(width, height, args.dpr, theme == "dark")
             chrome.call("Emulation.setDefaultBackgroundColorOverride", color={"r": 0, "g": 0, "b": 0, "a": 0})
             chrome.open(source)
-            chrome.js(f"document.documentElement.dataset.theme = '{theme}', document.fonts.ready.then(() => new Promise(r => setTimeout(r, 250)))")
-            file = target if len(themes) == 1 else target.with_name(f"{target.stem}-{theme}{target.suffix}")
-            file.write_bytes(chrome.shot((0, 0, width, height), kind, args.quality))
+            chrome.js(f"""(async () => {{ Object.assign(document.documentElement.dataset, {json.dumps({**data, 'theme': theme})});
+              const s = document.createElement('style'); s.textContent = {json.dumps(fonts or '')}; document.head.append(s);
+              await new Promise(r => setTimeout(r, 60)); await document.fonts.ready; await new Promise(r => setTimeout(r, 200)); }})()""")
+            shots = [chrome.shot((0, 0, width, height), kind, q) for q in ({args.quality, 100} if kind == "webp" else {args.quality})]  # WebP 的 100 是无损，大片纯色时反而更小
+            file.write_bytes(min(shots, key=len))
             print(f"{file}  {int(width * args.dpr)}×{int(height * args.dpr)}  {file.stat().st_size // 1024} KB")
-        found = chrome.js("""(() => { const out = {}; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-          while (w.nextNode()) { const t = w.currentNode.textContent.trim(), e = w.currentNode.parentElement; if (!t || !e || !e.getClientRects().length || /^(SCRIPT|STYLE)$/.test(e.tagName) || e.closest('[data-decorative]')) continue;
-            const svg = e.closest('svg'), k = svg && svg.viewBox.baseVal.width ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 1, s = parseFloat(getComputedStyle(e).fontSize) * k; (out[s.toFixed(1)] ??= []).push(t.slice(0, 18)); }
-          return { sizes: out, overflow: document.documentElement.scrollWidth > innerWidth + 1 || document.documentElement.scrollHeight > innerHeight + 1 }; })()""")
-    if found["overflow"]:
-        print(f"  提醒  内容超出 {width}×{height} 画布，边缘会被裁掉")
-    small = [(float(size), texts) for size, texts in found["sizes"].items() if float(size) * args.slot / width < MIN_TEXT]
-    for size, texts in sorted(small):
-        print(f"  提醒  {size:g}px 的字在 README 里只剩 {size * args.slot / width:.1f}px：「{'」「'.join(texts[:3])}」。放大到 {MIN_TEXT * width / args.slot:.0f}px 以上，或删掉")
+            lost = chrome.js("[...new Set([...document.fonts].filter(f => f.status === 'error').map(f => f.family.replace(/\"/g, '')))]")
+            if lost:
+                print(f"  提醒  字体没加载到，用了替代字体：{'、'.join(lost)}")
+            chrome.js(CARD_JS)
+            chrome.viewport(width, height, 1, theme == "dark")
+            for note in inspect_card(chrome, width, height, slot):
+                problems += 1
+                print(f"  提醒  {note}")
+    if problems:
+        print(f"共 {problems} 条提醒。改完重新导出，再打开图片看一遍")
     return 0
 
 
@@ -489,7 +640,7 @@ def main() -> int:
     p.add_argument("readme")
     p.add_argument("--out", help="输出目录，默认新建临时目录")
     p.add_argument("--slice", type=int, default=1300, help="每张切片的高度")
-    p.add_argument("--full", action="store_true", help="深色和手机也输出整页，默认只输出前两张")
+    p.add_argument("--full", action="store_true", help="深色也输出整页，默认只输出前两张")
     p.set_defaults(run=preview)
     c = sub.add_parser("crop", help="裁剪、遮盖、加框")
     c.add_argument("input")
@@ -507,8 +658,10 @@ def main() -> int:
     h = sub.add_parser("html", help="把 HTML 导出成图片")
     h.add_argument("input")
     h.add_argument("output")
-    h.add_argument("--size", required=True, metavar="WxH")
+    h.add_argument("--size", type=canvas, required=True, metavar="WxH")
     h.add_argument("--themes", default="light", help="light、dark 或 light,dark；页面用 :root[data-theme=dark] 区分")
+    h.add_argument("--phone", type=canvas, metavar="WxH", help="另出一张给手机的 OUT-phone，例如 720x640；页面用 @media (max-width: 800px) 换排法")
+    h.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help="写到 <html data-KEY>，同一份源文件出多种语言时用，例如 lang=en")
     h.add_argument("--dpr", type=float, default=2)
     h.add_argument("--slot", type=int, default=DESKTOP)
     h.add_argument("--quality", type=int, default=90)
