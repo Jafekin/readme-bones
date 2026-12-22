@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<title>README Editorial Split-Card Banner</title>
+<!--
+  画布 1280×320，导出 2x 高清双主题 WebP（2560×640）：
+    python3 scripts/render.py html assets/readme/src/banner.html assets/readme/banner.webp \
+      --size 1280x320 --themes light,dark
+
+  要改的四处：
+    1. :root 与 :root[data-theme="dark"] 两组颜色，优先从项目界面或 logo 中取色。
+    2. 左侧 .seal-pill / .edition-tag、.brand-mark SVG 标志、.brand-title 项目名、.subtitle 定位与 .features 模块条、.meta-footer 技术支柱。
+    3. 右侧 .workspace 微缩卡片：GUI 应用保留三栏/两栏工作台，CLI/Skill/库改成终端输出或代码对比卡片。
+    4. 主文字 .brand-title / .subtitle / .features 不加 data-decorative（受最小可读字号检查，.features 保持 >= 15.5px）；
+       装饰性微缩 UI 与极小英文角标保留 data-decorative。
+-->
+<style>
+  :root {
+    --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", "Cantarell", "DejaVu Sans", "Droid Sans Fallback", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", "Hack", "Noto Sans Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+
+    /* LIGHT THEME — Archival Paper + Editorial Ink + Vermilion Seal */
+    --bg-a: #f6f6f3;
+    --bg-b: #f1efe9;
+    --border: #d5d4cc;
+    --ink: #0a0a0a;
+    --ink-2: #2c2c28;
+    --muted: #62625c;
+    --faint: #8c8c85;
+    --line: #d6d5ce;
+    --rule: #0a0a0a;
+    --seal: #b8331f;
+    --seal-bg: rgba(184, 51, 31, 0.08);
+    --seal-border: rgba(184, 51, 31, 0.28);
+    --grid-line: rgba(10, 10, 10, 0.055);
+    --dot-color: rgba(10, 10, 10, 0.14);
+    --win-bg: #fbfbf9;
+    --win-soft: #f0f0eb;
+    --win-border: #1a1a18;
+    --win-line: #dfdfd8;
+    --win-shadow: 6px 6px 0 rgba(10, 10, 10, 0.9), 0 18px 40px rgba(10, 10, 10, 0.08);
+    --mark-bg: #0a0a0a;
+    --mark-fg: #fbfbf9;
+    --invert-bg: #0a0a0a;
+    --invert-fg: #fbfbf9;
+    --code-bg: #111112;
+    --code-fg: #e8e8e3;
+    --code-kw: #e06a4c;
+    --code-str: #e6c677;
+    --code-cm: #7f8389;
+    --glow: radial-gradient(420px 260px at 82% 52%, rgba(184, 51, 31, 0.065), transparent 72%);
+  }
+
+  :root[data-theme="dark"] {
+    /* DARK THEME — Editorial Obsidian + Warm Paper Ink + Lifted Accent */
+    --bg-a: #0c0c0e;
+    --bg-b: #131214;
+    --border: #29292f;
+    --ink: #f2f2ee;
+    --ink-2: #d4d4ce;
+    --muted: #989890;
+    --faint: #6c6c66;
+    --line: #2b2b31;
+    --rule: #f2f2ee;
+    --seal: #e06a4c;
+    --seal-bg: rgba(224, 106, 76, 0.13);
+    --seal-border: rgba(224, 106, 76, 0.36);
+    --grid-line: rgba(242, 242, 238, 0.055);
+    --dot-color: rgba(242, 242, 238, 0.17);
+    --win-bg: #121215;
+    --win-soft: #1a1a1f;
+    --win-border: #3a3a42;
+    --win-line: #27272e;
+    --win-shadow: 6px 6px 0 rgba(224, 106, 76, 0.25), 0 20px 44px rgba(0, 0, 0, 0.55);
+    --mark-bg: #f2f2ee;
+    --mark-fg: #0b0b0c;
+    --invert-bg: #f2f2ee;
+    --invert-fg: #0b0b0c;
+    --code-bg: #070708;
+    --code-fg: #e6e6e1;
+    --code-kw: #ee7d61;
+    --code-str: #e6c677;
+    --code-cm: #70747b;
+    --glow: radial-gradient(460px 260px at 80% 52%, rgba(224, 106, 76, 0.11), transparent 72%);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px;
+    height: 320px;
+    overflow: hidden;
+    background: transparent;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .banner {
+    position: relative;
+    width: 1280px;
+    height: 320px;
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    align-items: stretch;
+    background: linear-gradient(135deg, var(--bg-a) 0%, var(--bg-b) 100%);
+    border: 1px solid var(--border);
+  }
+
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      var(--glow),
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 100% 100%, 32px 32px, 32px 32px;
+    pointer-events: none;
+  }
+
+  .halftone-corner {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 620px;
+    height: 76px;
+    pointer-events: none;
+    opacity: 0.72;
+  }
+
+  .left {
+    position: relative;
+    z-index: 2;
+    width: 616px;
+    padding: 38px 28px 30px 52px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .seal-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--seal-border);
+    background: var(--seal-bg);
+    color: var(--seal);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .seal-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--seal);
+    display: inline-block;
+  }
+
+  .edition-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--faint);
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 14px;
+  }
+
+  .brand-mark {
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--mark-bg);
+    color: var(--mark-fg);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  }
+
+  .brand-title {
+    font-size: 54px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .brand-title .dot {
+    color: var(--seal);
+  }
+
+  .subtitle {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--ink-2);
+    letter-spacing: -0.01em;
+    margin-bottom: 8px;
+  }
+
+  .features {
+    font-size: 15.5px;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+
+  .meta-footer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    color: var(--faint);
+  }
+
+  .meta-footer .sep {
+    color: var(--line);
+  }
+
+  /* RIGHT: Mini Editorial Workspace Card */
+  .right {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    padding: 28px 44px 28px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .workspace {
+    width: 598px;
+    height: 254px;
+    background: var(--win-bg);
+    border: 1.5px solid var(--win-border);
+    box-shadow: var(--win-shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .ws-header {
+    height: 32px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--win-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+  }
+
+  .ws-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+  }
+
+  .ws-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 800;
+    color: var(--ink);
+    font-size: 11px;
+    margin-right: 4px;
+  }
+
+  .ws-nav .active {
+    background: var(--invert-bg);
+    color: var(--invert-fg);
+    padding: 2px 7px;
+    font-weight: 700;
+  }
+
+  .ws-nav em {
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    opacity: 0.65;
+    margin-right: 2px;
+  }
+
+  .ws-icons { display: flex; gap: 5px; }
+  .ws-icon-btn {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--win-line);
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 9px;
+  }
+
+  .ws-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 124px 1fr 118px;
+    min-height: 0;
+  }
+
+  .ws-side {
+    border-right: 1px solid var(--win-line);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--win-soft);
+  }
+
+  .ws-side-label {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+    color: var(--faint);
+    margin-bottom: 7px;
+  }
+
+  .ws-cat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--ink-2);
+    padding: 3.5px 5px;
+    margin-bottom: 2px;
+  }
+
+  .ws-cat.on {
+    background: var(--win-bg);
+    border-left: 2px solid var(--rule);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .ws-cat .sq {
+    width: 6px;
+    height: 6px;
+    background: var(--ink);
+    display: inline-block;
+    margin-right: 5px;
+  }
+  .ws-cat .sq.seal { background: var(--seal); }
+  .ws-cat .sq.hollow { background: transparent; border: 1px solid var(--muted); }
+  .ws-cat .cnt { font-family: var(--font-mono); font-size: 9px; color: var(--faint); }
+
+  .ws-progress-box { border-top: 1px solid var(--win-line); padding-top: 8px; }
+  .ws-progress-bar { height: 4px; background: var(--win-line); margin: 5px 0 4px; overflow: hidden; }
+  .ws-progress-fill { width: 72%; height: 100%; background: var(--ink); }
+  .ws-progress-txt { font-family: var(--font-mono); font-size: 8.5px; color: var(--faint); }
+
+  .ws-main {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .ws-crumb-row { display: flex; align-items: center; justify-content: space-between; font-size: 9px; color: var(--faint); }
+  .ws-pill { padding: 2px 6px; border: 1px solid var(--win-line); color: var(--ink-2); font-size: 8.5px; }
+  .ws-title { font-size: 16px; font-weight: 800; color: var(--ink); letter-spacing: -0.02em; }
+
+  .ws-callout {
+    border-left: 3px solid var(--seal);
+    background: var(--win-soft);
+    padding: 9px 12px;
+    font-size: 10.5px;
+    color: var(--ink-2);
+    line-height: 1.45;
+  }
+
+  .ws-code {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    line-height: 1.6;
+    padding: 10px 12px;
+    border: 1px solid var(--win-line);
+    white-space: pre;
+    overflow: hidden;
+  }
+  .ws-code .kw { color: var(--code-kw); }
+  .ws-code .str { color: var(--code-str); }
+  .ws-code .cm { color: var(--code-cm); }
+
+  .ws-toc {
+    border-left: 1px solid var(--win-line);
+    padding: 12px 10px;
+    background: var(--win-soft);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .ws-toc-item { font-size: 9.5px; color: var(--muted); padding: 3px 0 3px 7px; border-left: 1.5px solid transparent; }
+  .ws-toc-item.on { color: var(--ink); font-weight: 700; border-left-color: var(--rule); }
+  .ws-swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+  .ws-swatch { border: 1px solid var(--win-line); padding: 3px 0; text-align: center; font-size: 8.5px; background: var(--win-bg); color: var(--ink-2); }
+  .ws-swatch.seal { background: var(--seal-bg); border-color: var(--seal-border); color: var(--seal); }
+  .ws-swatch.dark { background: #141416; border-color: #2c2c32; color: #f2f2ee; }
+</style>
+</head>
+<body>
+  <div class="banner">
+    <div class="grid-bg"></div>
+    <svg class="halftone-corner" id="halftone" viewBox="0 0 620 76" aria-hidden="true"></svg>
+
+    <div class="left">
+      <div>
+        <div class="eyebrow-row" data-decorative>
+          <span class="seal-pill"><span class="seal-dot"></span>PROJECT CATEGORY</span>
+          <span class="edition-tag">KEY TRAIT · MIT</span>
+        </div>
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+              <rect x="4" y="6" width="28" height="24" rx="4" stroke="currentColor" stroke-width="2.6" />
+              <line x1="12" y1="6" x2="12" y2="30" stroke="currentColor" stroke-width="2.2" />
+              <line x1="17" y1="14" x2="26" y2="14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+              <line x1="17" y1="21" x2="23" y2="21" stroke="var(--seal)" stroke-width="2.4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="brand-title">Project<span class="dot">.</span></div>
+        </div>
+        <div class="subtitle">用一句具体的话说明它是什么</div>
+        <div class="features">核心模块 A · 核心模块 B · 核心模块 C · 核心模块 D</div>
+      </div>
+
+      <div class="meta-footer" data-decorative>
+        <span>PILLAR ONE</span>
+        <span class="sep">/</span>
+        <span>PILLAR TWO</span>
+        <span class="sep">/</span>
+        <span>PILLAR THREE</span>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="workspace" data-decorative>
+        <div class="ws-header">
+          <div class="ws-nav">
+            <span class="ws-brand">Project</span>
+            <span class="active"><em>01</em> 概览</span>
+            <span><em>02</em> 模块</span>
+            <span><em>03</em> 配置</span>
+            <span><em>04</em> 示例</span>
+          </div>
+          <div class="ws-icons">
+            <span class="ws-icon-btn">⚙</span>
+            <span class="ws-icon-btn">↻</span>
+            <span class="ws-icon-btn">◐</span>
+          </div>
+        </div>
+        <div class="ws-body">
+          <aside class="ws-side">
+            <div>
+              <div class="ws-side-label">CATALOGUE</div>
+              <div class="ws-cat on"><span><i class="sq"></i>模块一</span><span class="cnt">12</span></div>
+              <div class="ws-cat"><span><i class="sq seal"></i>模块二</span><span class="cnt">8</span></div>
+              <div class="ws-cat"><span><i class="sq hollow"></i>模块三</span><span class="cnt">6</span></div>
+              <div class="ws-cat"><span><i class="sq hollow"></i>模块四</span><span class="cnt">15</span></div>
+            </div>
+            <div class="ws-progress-box">
+              <div class="ws-side-label" style="margin-bottom:0">STATUS · 72%</div>
+              <div class="ws-progress-bar"><div class="ws-progress-fill"></div></div>
+              <div class="ws-progress-txt">Local First</div>
+            </div>
+          </aside>
+          <main class="ws-main">
+            <div>
+              <div class="ws-crumb-row">
+                <span>概览 / 核心功能 / 示例</span>
+                <span class="ws-pill">✓ Ready</span>
+              </div>
+              <div class="ws-title">代表性文档或运行结果标题</div>
+            </div>
+            <div class="ws-callout">用一句项目真实机制、公式或关键结论替代占位文案</div>
+            <div class="ws-code"><span class="kw">def</span> run(input_path):
+  <span class="cm"># 替换为项目真实的短代码或命令输出</span>
+  <span class="kw">return</span> <span class="str">"ok"</span></div>
+          </main>
+          <aside class="ws-toc">
+            <div>
+              <div class="ws-side-label">CONTENTS</div>
+              <div class="ws-toc-item on">01 核心概念</div>
+              <div class="ws-toc-item">02 快速开始</div>
+              <div class="ws-toc-item">03 配置说明</div>
+              <div class="ws-toc-item">04 数据边界</div>
+            </div>
+            <div>
+              <div class="ws-side-label" style="margin-bottom:0">THEMES</div>
+              <div class="ws-swatches">
+                <span class="ws-swatch">墨</span>
+                <span class="ws-swatch seal">朱</span>
+                <span class="ws-swatch dark">夜</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const svg = document.getElementById("halftone");
+    const ns = "http://www.w3.org/2000/svg";
+    for (let x = 14; x < 600; x += 14) {
+      for (let y = 10; y < 74; y += 12) {
+        const wave = Math.sin(x * 0.018) * 14 + 34;
+        const dist = Math.abs(y - wave);
+        const fade = Math.max(0, 1 - x / 590);
+        const r = Math.max(0, (1 - dist / 46) * fade * 2.4);
+        if (r > 0.35) {
+          const c = document.createElementNS(ns, "circle");
+          c.setAttribute("cx", x);
+          c.setAttribute("cy", y);
+          c.setAttribute("r", r.toFixed(2));
+          c.setAttribute("fill", "var(--dot-color)");
+          svg.appendChild(c);
+        }
+      }
+    }
+  </script>
+</body>
+</html>

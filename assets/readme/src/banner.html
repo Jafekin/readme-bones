@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<title>README Bones Banner</title>
+<style>
+  :root {
+    --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", "Cantarell", "DejaVu Sans", "Droid Sans Fallback", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", "Hack", "Noto Sans Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+
+    /* LIGHT THEME — Archival Paper + Editorial Ink + Vermilion Seal */
+    --bg-a: #f6f6f3;
+    --bg-b: #f1efe9;
+    --border: #d5d4cc;
+    --ink: #0a0a0a;
+    --ink-2: #2c2c28;
+    --muted: #62625c;
+    --faint: #8c8c85;
+    --line: #d6d5ce;
+    --rule: #0a0a0a;
+    --seal: #b8331f;
+    --seal-bg: rgba(184, 51, 31, 0.08);
+    --seal-border: rgba(184, 51, 31, 0.28);
+    --grid-line: rgba(10, 10, 10, 0.055);
+    --dot-color: rgba(10, 10, 10, 0.14);
+    --win-bg: #fbfbf9;
+    --win-soft: #f0f0eb;
+    --win-border: #1a1a18;
+    --win-line: #dfdfd8;
+    --win-shadow: 6px 6px 0 rgba(10, 10, 10, 0.9), 0 18px 40px rgba(10, 10, 10, 0.08);
+    --mark-bg: #0a0a0a;
+    --mark-fg: #fbfbf9;
+    --invert-bg: #0a0a0a;
+    --invert-fg: #fbfbf9;
+    --code-bg: #111112;
+    --code-fg: #e8e8e3;
+    --code-err: #f07b66;
+    --code-warn: #e6c677;
+    --code-cmd: #c9cdd4;
+    --code-dim: #7f8389;
+    --glow: radial-gradient(420px 260px at 82% 52%, rgba(184, 51, 31, 0.065), transparent 72%);
+  }
+
+  :root[data-theme="dark"] {
+    /* DARK THEME — Editorial Obsidian + Warm Paper Ink + Vermilion */
+    --bg-a: #0c0c0e;
+    --bg-b: #131214;
+    --border: #29292f;
+    --ink: #f2f2ee;
+    --ink-2: #d4d4ce;
+    --muted: #989890;
+    --faint: #6c6c66;
+    --line: #2b2b31;
+    --rule: #f2f2ee;
+    --seal: #e06a4c;
+    --seal-bg: rgba(224, 106, 76, 0.13);
+    --seal-border: rgba(224, 106, 76, 0.36);
+    --grid-line: rgba(242, 242, 238, 0.055);
+    --dot-color: rgba(242, 242, 238, 0.17);
+    --win-bg: #121215;
+    --win-soft: #1a1a1f;
+    --win-border: #3a3a42;
+    --win-line: #27272e;
+    --win-shadow: 6px 6px 0 rgba(224, 106, 76, 0.25), 0 20px 44px rgba(0, 0, 0, 0.55);
+    --mark-bg: #f2f2ee;
+    --mark-fg: #0b0b0c;
+    --invert-bg: #f2f2ee;
+    --invert-fg: #0b0b0c;
+    --code-bg: #070708;
+    --code-fg: #e6e6e1;
+    --code-err: #f0826b;
+    --code-warn: #e6c677;
+    --code-cmd: #c9cdd4;
+    --code-dim: #73777e;
+    --glow: radial-gradient(460px 260px at 80% 52%, rgba(224, 106, 76, 0.11), transparent 72%);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px;
+    height: 320px;
+    overflow: hidden;
+    background: transparent;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .banner {
+    position: relative;
+    width: 1280px;
+    height: 320px;
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    align-items: stretch;
+    background: linear-gradient(135deg, var(--bg-a) 0%, var(--bg-b) 100%);
+    border: 1px solid var(--border);
+  }
+
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image:
+      var(--glow),
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 100% 100%, 32px 32px, 32px 32px;
+    pointer-events: none;
+  }
+
+  .halftone-corner {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 620px;
+    height: 76px;
+    pointer-events: none;
+    opacity: 0.72;
+  }
+
+  .left {
+    position: relative;
+    z-index: 2;
+    width: 616px;
+    padding: 38px 26px 30px 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+
+  .seal-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid var(--seal-border);
+    background: var(--seal-bg);
+    color: var(--seal);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .seal-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--seal);
+    display: inline-block;
+  }
+
+  .edition-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--faint);
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 15px;
+  }
+
+  .brand-mark {
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--mark-bg);
+    color: var(--mark-fg);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  }
+
+  .brand-title {
+    font-size: 50px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .brand-title .dot { color: var(--seal); }
+
+  .subtitle {
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--ink-2);
+    letter-spacing: -0.01em;
+    margin-bottom: 9px;
+  }
+
+  .features {
+    font-size: 15.5px;
+    color: var(--muted);
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+  }
+
+  .meta-footer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  .meta-footer .sep { color: var(--line); }
+
+  /* RIGHT: Mini GitHub Render & Lint Workbench Card */
+  .right {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    padding: 28px 44px 28px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .workspace {
+    width: 604px;
+    height: 254px;
+    background: var(--win-bg);
+    border: 1.5px solid var(--win-border);
+    box-shadow: var(--win-shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .ws-header {
+    height: 33px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--win-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+  }
+
+  .ws-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+  }
+
+  .ws-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 800;
+    color: var(--ink);
+    font-size: 11px;
+    margin-right: 4px;
+  }
+
+  .ws-brand-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--mark-bg);
+    color: var(--mark-fg);
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .ws-nav .active {
+    background: var(--invert-bg);
+    color: var(--invert-fg);
+    padding: 2px 7px;
+    font-weight: 700;
+  }
+
+  .ws-nav em {
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    opacity: 0.65;
+    margin-right: 2px;
+  }
+
+  .ws-chips { display: flex; gap: 4px; align-items: center; }
+  .ws-chip {
+    border: 1px solid var(--win-line);
+    padding: 2px 6px;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    color: var(--muted);
+  }
+
+  .ws-body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 158px 1fr;
+    min-height: 0;
+  }
+
+  .ws-side {
+    border-right: 1px solid var(--win-line);
+    padding: 12px 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--win-soft);
+  }
+
+  .ws-side-label {
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+    color: var(--faint);
+    margin-bottom: 7px;
+  }
+
+  .ws-cat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--ink-2);
+    padding: 4px 5px;
+    margin-bottom: 2px;
+  }
+
+  .ws-cat.on {
+    background: var(--win-bg);
+    border-left: 2px solid var(--rule);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .ws-cat .sq {
+    width: 6px;
+    height: 6px;
+    background: var(--ink);
+    display: inline-block;
+    margin-right: 6px;
+  }
+  .ws-cat .sq.seal { background: var(--seal); }
+  .ws-cat .sq.hollow { background: transparent; border: 1px solid var(--muted); }
+  .ws-cat .cnt { font-family: var(--font-mono); font-size: 9px; color: var(--faint); }
+
+  .ws-progress-box { border-top: 1px solid var(--win-line); padding-top: 8px; }
+  .ws-progress-bar { height: 4px; background: var(--win-line); margin: 5px 0 4px; overflow: hidden; }
+  .ws-progress-fill { width: 99.6%; height: 100%; background: var(--ink); }
+  .ws-progress-txt { font-family: var(--font-mono); font-size: 8.5px; color: var(--faint); }
+
+  .ws-main {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .ws-crumb-row { display: flex; align-items: center; justify-content: space-between; font-size: 9px; color: var(--faint); margin-bottom: 4px; }
+  .ws-pill { padding: 2px 6px; border: 1px solid var(--seal-border); background: var(--seal-bg); color: var(--seal); font-family: var(--font-mono); font-size: 8.5px; font-weight: 700; }
+  .ws-title { font-size: 15.5px; font-weight: 800; color: var(--ink); letter-spacing: -0.02em; }
+
+  .ws-callout {
+    border-left: 3px solid var(--seal);
+    background: var(--win-soft);
+    padding: 9px 11px;
+    font-size: 10.5px;
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+
+  .ws-code {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    font-family: var(--font-mono);
+    font-size: 9.7px;
+    line-height: 1.68;
+    padding: 10px 12px;
+    border: 1px solid var(--win-line);
+    white-space: pre;
+    overflow: hidden;
+  }
+  .ws-code .dim { color: var(--code-dim); }
+  .ws-code .cmd { color: var(--code-cmd); }
+  .ws-code .err { color: var(--code-err); font-weight: 700; }
+  .ws-code .warn { color: var(--code-warn); font-weight: 700; }
+
+  .ws-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    color: var(--faint);
+    border-top: 1px solid var(--win-line);
+    padding-top: 6px;
+  }
+  .ws-swatches { display: flex; gap: 4px; }
+  .ws-swatch { border: 1px solid var(--win-line); padding: 1px 6px; background: var(--win-bg); color: var(--ink-2); }
+  .ws-swatch.seal { background: var(--seal-bg); border-color: var(--seal-border); color: var(--seal); }
+  .ws-swatch.dark { background: #141416; border-color: #2c2c32; color: #f2f2ee; }
+</style>
+</head>
+<body>
+  <div class="banner">
+    <div class="grid-bg"></div>
+    <svg class="halftone-corner" id="halftone" viewBox="0 0 620 76" aria-hidden="true"></svg>
+
+    <div class="left">
+      <div>
+        <div class="eyebrow-row" data-decorative>
+          <span class="seal-pill"><span class="seal-dot"></span>AGENT SKILL · GITHUB README</span>
+          <span class="edition-tag">790 REPOS · ZERO-DEP · MIT</span>
+        </div>
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+              <rect x="4" y="5" width="28" height="26" rx="4" stroke="currentColor" stroke-width="2.6" />
+              <line x1="13" y1="5" x2="13" y2="31" stroke="currentColor" stroke-width="2.2" />
+              <line x1="18" y1="13" x2="27" y2="13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+              <line x1="18" y1="19" x2="24" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="0.65" />
+              <line x1="18" y1="24.5" x2="26" y2="24.5" stroke="var(--seal)" stroke-width="2.5" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="brand-title">README Bones<span class="dot">.</span></div>
+        </div>
+        <div class="subtitle">基于实证骨架与真实渲染的 README 技能</div>
+        <div class="features">双主题横幅 · 790 仓骨架 · 三视口切片 · 零误报检查</div>
+      </div>
+
+      <div class="meta-footer" data-decorative>
+        <span>GITHUB PIPELINE PARITY</span>
+        <span class="sep">/</span>
+        <span>99.8% ANCHOR SLUGGER</span>
+        <span class="sep">/</span>
+        <span>CDP RENDERER</span>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="workspace" data-decorative>
+        <div class="ws-header">
+          <div class="ws-nav">
+            <span class="ws-brand">
+              <span class="ws-brand-dot">
+                <svg width="9" height="9" viewBox="0 0 12 12" fill="none">
+                  <rect x="1" y="1" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.6"/>
+                  <line x1="4.5" y1="1" x2="4.5" y2="11" stroke="currentColor" stroke-width="1.4"/>
+                </svg>
+              </span>
+              README Bones
+            </span>
+            <span class="active"><em>01</em> preview</span>
+            <span><em>02</em> check</span>
+            <span><em>03</em> html/crop</span>
+          </div>
+          <div class="ws-chips">
+            <span class="ws-chip">838px</span>
+            <span class="ws-chip">324px</span>
+            <span class="ws-chip">◐</span>
+          </div>
+        </div>
+        <div class="ws-body">
+          <aside class="ws-side">
+            <div>
+              <div class="ws-side-label">CORPUS · 790</div>
+              <div class="ws-cat on"><span><i class="sq"></i>双主题配图</span><span class="cnt">44%</span></div>
+              <div class="ws-cat"><span><i class="sq seal"></i>首屏导航行</span><span class="cnt">39%</span></div>
+              <div class="ws-cat"><span><i class="sq hollow"></i>单行首命令</span><span class="cnt">48%</span></div>
+              <div class="ws-cat"><span><i class="sq hollow"></i>锚点零误报</span><span class="cnt">99.8%</span></div>
+            </div>
+            <div class="ws-progress-box">
+              <div class="ws-side-label" style="margin-bottom:0">HEIGHT PARITY · 99.6%</div>
+              <div class="ws-progress-bar"><div class="ws-progress-fill"></div></div>
+              <div class="ws-progress-txt">838px Light·Dark / 324px</div>
+            </div>
+          </aside>
+          <main class="ws-main">
+            <div>
+              <div class="ws-crumb-row">
+                <span>preview / check / github.com pipeline</span>
+                <span class="ws-pill">0 FALSE POS</span>
+              </div>
+              <div class="ws-title">GitHub 真实渲染校准与静态检查</div>
+            </div>
+            <div class="ws-callout">桌面 838px 浅/深色 · 手机 324px 切片 · 避免本地预览与线上不一致</div>
+            <div class="ws-code"><span class="dim">$</span> <span class="cmd">check.py README.md --online</span>
+<span class="err">✗ L18 视频不显示</span>  仓库内 mp4 会被 GitHub 整段移除
+<span class="warn">! L42 居中失效</span>    &lt;p align&gt; 内空行后不再居中</div>
+            <div class="ws-strip">
+              <span>api.github.com/markdown</span>
+              <div class="ws-swatches">
+                <span class="ws-swatch">浅</span>
+                <span class="ws-swatch dark">深</span>
+                <span class="ws-swatch seal">窄</span>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const svg = document.getElementById("halftone");
+    const ns = "http://www.w3.org/2000/svg";
+    for (let x = 14; x < 600; x += 14) {
+      for (let y = 10; y < 74; y += 12) {
+        const wave = Math.sin(x * 0.018) * 14 + 34;
+        const dist = Math.abs(y - wave);
+        const fade = Math.max(0, 1 - x / 590);
+        const r = Math.max(0, (1 - dist / 46) * fade * 2.4);
+        if (r > 0.35) {
+          const c = document.createElementNS(ns, "circle");
+          c.setAttribute("cx", x);
+          c.setAttribute("cy", y);
+          c.setAttribute("r", r.toFixed(2));
+          c.setAttribute("fill", "var(--dot-color)");
+          svg.appendChild(c);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
